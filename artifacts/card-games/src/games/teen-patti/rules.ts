@@ -1,0 +1,273 @@
+import { full52, seededShuffle, type Card } from '../../core/cards';
+import { compareTeenPattiHands, type TeenPattiRules } from '../../core/teenpatti';
+
+export type TeenPattiAction =
+  | { type: 'blind' }
+  | { type: 'chaal' }
+  | { type: 'pack' }
+  | { type: 'side-show-request'; target: number }
+  | { type: 'side-show-response'; accept: boolean }
+  | { type: 'show' }
+  | { type: 'next-round' };
+
+export type TeenPattiPlayer = {
+  name: string;
+  hand: Card[];
+  active: boolean;
+  seen: boolean;
+  paid: number;
+};
+
+export type TeenPattiState = {
+  players: TeenPattiPlayer[];
+  currentPlayer: number;
+  pot: number;
+  status: 'playing' | 'side-show' | 'round-complete' | 'complete';
+  sideShow: { requester: number; target: number } | null;
+  scores: number[];
+  roundScores: number[] | null;
+  roundNumber: number;
+  roundLimit: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  seed: number;
+  actionCount: number;
+  rules: TeenPattiRules;
+  winner: number | null;
+  lastMessage: string;
+};
+
+const BOOT = 1;
+const MAX_ACTIONS_PER_ROUND = 60;
+
+export function createTeenPattiGame(
+  seed = Date.now(),
+  opponents = 2,
+  difficulty: TeenPattiState['difficulty'] = 'medium',
+  roundLimit = 3,
+  rules: TeenPattiRules = { a23Low: true },
+  roundNumber = 1,
+  scores?: number[],
+): TeenPattiState {
+  const playerCount = Math.max(3, Math.min(6, Math.floor(opponents) + 1));
+  const deck = seededShuffle(full52(), seed);
+  const players = Array.from({ length: playerCount }, (_, index) => ({
+    name: index === 0 ? 'You' : `Bot ${index}`,
+    hand: deck.slice(index * 3, index * 3 + 3),
+    active: true,
+    seen: false,
+    paid: BOOT,
+  }));
+  const totalRounds = Math.max(1, Math.min(10, Math.floor(roundLimit)));
+  return {
+    players,
+    currentPlayer: 0,
+    pot: playerCount * BOOT,
+    status: 'playing',
+    sideShow: null,
+    scores: scores ? [...scores] : Array(playerCount).fill(0) as number[],
+    roundScores: null,
+    roundNumber,
+    roundLimit: totalRounds,
+    difficulty,
+    seed,
+    actionCount: 0,
+    rules,
+    winner: null,
+    lastMessage: 'Your turn. Choose blind or seen play.',
+  };
+}
+
+export function legalTeenPattiActions(state: TeenPattiState, player = state.currentPlayer): TeenPattiAction[] {
+  if (state.status === 'round-complete' && state.roundNumber < state.roundLimit) {
+    return player === state.currentPlayer ? [{ type: 'next-round' }] : [];
+  }
+  if (state.status !== 'playing' || player !== state.currentPlayer) return [];
+  const current = state.players[player];
+  if (!current?.active) return [];
+  const active = state.players.filter((item) => item.active);
+  const actions: TeenPattiAction[] = current.seen
+    ? [{ type: 'chaal' }, { type: 'pack' }]
+    : [{ type: 'blind' }, { type: 'chaal' }, { type: 'pack' }];
+  if (active.length === 2) actions.push({ type: 'show' });
+  if (current.seen && active.length > 2) {
+    state.players.forEach((other, index) => {
+      if (index !== player && other.active && other.seen) actions.push({ type: 'side-show-request', target: index });
+    });
+  }
+  return actions;
+}
+
+function nextActive(players: readonly TeenPattiPlayer[], player: number): number {
+  for (let offset = 1; offset <= players.length; offset += 1) {
+    const candidate = (player + offset) % players.length;
+    if (players[candidate]?.active) return candidate;
+  }
+  return player;
+}
+
+function roundDeltas(players: readonly TeenPattiPlayer[], pot: number, winner: number): number[] {
+  return players.map((player, index) =>
+    index === winner ? pot - player.paid : -player.paid,
+  );
+}
+
+function completeRound(
+  state: TeenPattiState,
+  winner: number,
+  message: string,
+  players = state.players,
+  pot = state.pot,
+): TeenPattiState {
+  const roundScores = roundDeltas(players, pot, winner);
+  const scores = state.scores.map((score, index) => score + (roundScores[index] ?? 0));
+  const done = state.roundNumber >= state.roundLimit;
+  return {
+    ...state,
+    players: players.map((player, index) => ({ ...player, active: index === winner })),
+    currentPlayer: 0,
+    winner,
+    roundScores,
+    scores,
+    status: done ? 'complete' : 'round-complete',
+    sideShow: null,
+    lastMessage: message,
+  };
+}
+
+function actionIsLegal(state: TeenPattiState, action: TeenPattiAction): boolean {
+  return legalTeenPattiActions(state).some((legal) =>
+    legal.type === action.type &&
+    (legal.type !== 'side-show-request' || (action.type === 'side-show-request' && legal.target === action.target)),
+  );
+}
+
+export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction): TeenPattiState {
+  if (state.status === 'round-complete' && action.type === 'next-round') {
+    return createTeenPattiGame(
+      state.seed + state.roundNumber * 7919,
+      state.players.length - 1,
+      state.difficulty,
+      state.roundLimit,
+      state.rules,
+      state.roundNumber + 1,
+      state.scores,
+    );
+  }
+  if (action.type === 'side-show-response' && state.status === 'side-show' && state.sideShow?.target === state.currentPlayer) {
+    const { requester, target } = state.sideShow;
+    if (!action.accept) {
+      return {
+        ...state,
+        status: 'playing',
+        sideShow: null,
+        currentPlayer: nextActive(state.players, target),
+        lastMessage: `${state.players[target]!.name} declined the side show.`,
+        actionCount: state.actionCount + 1,
+      };
+    }
+    const players = state.players.map((player) => ({ ...player }));
+    const cost = 2;
+    players[requester]!.paid += cost;
+    const pot = state.pot + cost;
+    const comparison = compareTeenPattiHands(players[requester]!.hand, players[target]!.hand, state.rules);
+    if (comparison < 0) players[requester]!.active = false;
+    if (comparison > 0) players[target]!.active = false;
+    const activeCount = players.filter((player) => player.active).length;
+    if (activeCount === 1) {
+      const winner = players.findIndex((player) => player.active);
+      return completeRound(
+        { ...state, players, pot, actionCount: state.actionCount + 1 },
+        winner,
+        `${players[winner]!.name} wins after the side show.`,
+        players,
+        pot,
+      );
+    }
+    return {
+      ...state,
+      players,
+      pot,
+      status: 'playing',
+      sideShow: null,
+      currentPlayer: nextActive(players, comparison < 0 ? target : requester),
+      actionCount: state.actionCount + 1,
+      lastMessage: comparison === 0
+        ? 'The hands tied; both players stay in.'
+        : `${players[comparison > 0 ? target : requester]!.name} packs after the side show.`,
+    };
+  }
+  if (!actionIsLegal(state, action)) return state;
+  const currentIndex = state.currentPlayer;
+  const current = state.players[currentIndex]!;
+  const players = state.players.map((player) => ({ ...player }));
+  let pot = state.pot;
+  let nextPlayer = currentIndex;
+  let message = state.lastMessage;
+
+  if (action.type === 'blind' || action.type === 'chaal') {
+    const cost = action.type === 'blind' ? 1 : 2;
+    players[currentIndex]!.seen = action.type === 'chaal' || current.seen;
+    players[currentIndex]!.paid += cost;
+    pot += cost;
+    nextPlayer = nextActive(players, currentIndex);
+    message = `${current.name} played ${action.type === 'blind' ? 'blind' : 'seen'} for ${cost} point${cost === 1 ? '' : 's'}.`;
+  } else if (action.type === 'pack') {
+    players[currentIndex]!.active = false;
+    const survivors = players.filter((player) => player.active);
+    if (survivors.length === 1) {
+      const winner = players.findIndex((player) => player.active);
+      return completeRound({ ...state, players, pot }, winner, `${players[winner]!.name} wins the pot.`, players, pot);
+    }
+    nextPlayer = nextActive(players, currentIndex);
+    message = `${current.name} packed.`;
+  } else if (action.type === 'side-show-request') {
+    const cost = 2;
+    players[currentIndex]!.paid += cost;
+    pot += cost;
+    return {
+      ...state,
+      players,
+      pot,
+      status: 'side-show',
+      sideShow: { requester: currentIndex, target: action.target },
+      currentPlayer: action.target,
+      actionCount: state.actionCount + 1,
+      lastMessage: `${current.name} requested a side show. Accept or decline.`,
+    };
+  } else if (action.type === 'show') {
+    const cost = current.seen ? 2 : 1;
+    players[currentIndex]!.paid += cost;
+    pot += cost;
+    const otherIndex = players.findIndex((player, index) => index !== currentIndex && player.active);
+    const comparison = compareTeenPattiHands(
+      players[currentIndex]!.hand,
+      players[otherIndex]!.hand,
+      state.rules,
+    );
+    const winner = comparison === 0 ? otherIndex : comparison > 0 ? currentIndex : otherIndex;
+    return completeRound(
+      { ...state, players, pot, actionCount: state.actionCount + 1 },
+      winner,
+      comparison === 0
+        ? `${players[winner]!.name} wins the tied show as the non-requester.`
+        : `${players[winner]!.name} wins the show.`,
+      players,
+      pot,
+    );
+  }
+
+  const actionCount = state.actionCount + 1;
+  const nextState = { ...state, players, pot, currentPlayer: nextPlayer, actionCount, lastMessage: message };
+  if (players.filter((player) => player.active).length === 1) {
+    const winner = players.findIndex((player) => player.active);
+    return completeRound(nextState, winner, `${players[winner]!.name} wins the pot.`, players, pot);
+  }
+  if (actionCount >= MAX_ACTIONS_PER_ROUND) {
+    const activeIndexes = players.flatMap((player, index) => player.active ? [index] : []);
+    const winner = activeIndexes.reduce((best, index) =>
+      compareTeenPattiHands(players[index]!.hand, players[best]!.hand, state.rules) > 0 ? index : best,
+    activeIndexes[0]!);
+    return completeRound(nextState, winner, `${players[winner]!.name} wins on hand strength.`, players, pot);
+  }
+  return nextState;
+}

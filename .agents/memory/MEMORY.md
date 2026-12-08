@@ -1,0 +1,2 @@
+- [Expo audio and server rendering](expo-audio-ssr.md) — Keep the native audio player out of Expo Router's web/server render path.
+- [Expo Router static SEO](expo-router-static-seo.md) — Use route `generateMetadata` and body JSON-LD scripts for crawlable static exports.

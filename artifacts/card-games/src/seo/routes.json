@@ -1,0 +1,228 @@
+{
+  "routes": [
+    {
+      "key": "home",
+      "path": "/",
+      "kind": "home",
+      "title": "Free Offline Card Games | Card Games",
+      "description": "Play eight free offline card games, including Solitaire, Teen Patti, 29, and Dehla Pakad, with points-only scores.",
+      "h1": "Free Offline Card Games"
+    },
+    {
+      "key": "rules-solitaire",
+      "path": "/rules/solitaire",
+      "kind": "rules",
+      "slug": "solitaire",
+      "title": "Solitaire Rules – Play Free Offline | Card Games",
+      "description": "Learn Klondike Solitaire rules for the stock, waste, seven tableau columns, foundations, legal moves, scoring, and a points-only win.",
+      "h1": "Solitaire Rules"
+    },
+    {
+      "key": "rules-teen-patti",
+      "path": "/rules/teen-patti",
+      "kind": "rules",
+      "slug": "teen-patti",
+      "title": "Teen Patti Rules – Play Free Offline | Card Games",
+      "description": "Read Teen Patti rules for three-card hands, hand rankings, round flow, and points-only scoring in a free offline card game.",
+      "h1": "Teen Patti Rules"
+    },
+    {
+      "key": "rules-13-patti",
+      "path": "/rules/13-patti",
+      "kind": "rules",
+      "slug": "13-patti",
+      "title": "13 Patti Rules – Play Free Offline | Card Games",
+      "description": "Explore 13 Patti rules for a 13-card hand, arranging cards, local variations, and points-only play in a free offline card game.",
+      "h1": "13 Patti Rules"
+    },
+    {
+      "key": "rules-17-patti",
+      "path": "/rules/17-patti",
+      "kind": "rules",
+      "slug": "17-patti",
+      "title": "17 Patti Rules – Play Free Offline | Card Games",
+      "description": "Learn 17 Patti rules for groups of three, one four-card group, a discard, and points-only play in a free offline card game.",
+      "h1": "17 Patti Rules"
+    },
+    {
+      "key": "rules-7-8",
+      "path": "/rules/7-8",
+      "kind": "rules",
+      "slug": "7-8",
+      "title": "7–8 Rules – Play Free Offline | Card Games",
+      "description": "Learn 7–8 rules for its 30-card deck, two-Seven trump order, 15 table stacks, pulling, targets, and points-only scoring.",
+      "h1": "7–8 Rules"
+    },
+    {
+      "key": "rules-3-2-5",
+      "path": "/rules/3-2-5",
+      "kind": "rules",
+      "slug": "3-2-5",
+      "title": "3–2–5 Rules – Play Free Offline | Card Games",
+      "description": "Read 3–2–5 rules for its 30-card deck, counter-clockwise tricks, rotating targets, pulling, trump, and match points.",
+      "h1": "3–2–5 Rules"
+    },
+    {
+      "key": "rules-29",
+      "path": "/rules/29",
+      "kind": "rules",
+      "slug": "29",
+      "title": "29 Rules – Play Free Offline | Card Games",
+      "description": "Learn 29 rules for four players, a 32-card deck, partnerships, trick-taking, and points-only play in a free offline game.",
+      "h1": "29 Rules"
+    },
+    {
+      "key": "rules-dehla-pakad",
+      "path": "/rules/dehla-pakad",
+      "kind": "rules",
+      "slug": "dehla-pakad",
+      "title": "Dehla Pakad Rules – Play Free Offline | Card Games",
+      "description": "Discover Dehla Pakad rules for four players, taking tricks, collecting tens, and tracking points in a free offline card game.",
+      "h1": "Dehla Pakad Rules"
+    },
+    {
+      "key": "teen-patti-lobby",
+      "path": "/patti/teen-patti/lobby",
+      "kind": "page",
+      "title": "Start Teen Patti Offline | Card Games",
+      "description": "Choose your Teen Patti opponents and bot difficulty, then play a points-only card game offline on your device.",
+      "h1": "Teen Patti Table"
+    },
+    {
+      "key": "teen-patti-table",
+      "path": "/patti/teen-patti/table",
+      "kind": "page",
+      "title": "Play Teen Patti Offline | Card Games",
+      "description": "Play Teen Patti against computer opponents with blind and seen turns, side shows, final shows, and points-only scoring.",
+      "h1": "Teen Patti Table"
+    },
+    {
+      "key": "13-patti-lobby",
+      "path": "/patti/13-patti/lobby",
+      "kind": "page",
+      "title": "Start 13 Patti Offline | Card Games",
+      "description": "Choose the bot difficulty and match length for an offline 13 Patti card game with arrangement, reveal, and points.",
+      "h1": "13 Patti Table"
+    },
+    {
+      "key": "13-patti-table",
+      "path": "/patti/13-patti/table",
+      "kind": "page",
+      "title": "Play 13 Patti Offline | Card Games",
+      "description": "Arrange four three-card hands and a discard, then reveal each position against three offline computer opponents.",
+      "h1": "13 Patti Table"
+    },
+    {
+      "key": "17-patti-lobby",
+      "path": "/patti/17-patti/lobby",
+      "kind": "page",
+      "title": "Start 17 Patti Offline | Card Games",
+      "description": "Choose the bot difficulty and match length for an offline 17 Patti card game with arrangement, reveal, and points.",
+      "h1": "17 Patti Table"
+    },
+    {
+      "key": "17-patti-table",
+      "path": "/patti/17-patti/table",
+      "kind": "page",
+      "title": "Play 17 Patti Offline | Card Games",
+      "description": "Arrange four three-card groups, a four-card group, and a discard before revealing your 17 Patti hands.",
+      "h1": "17 Patti Table"
+    },
+    {
+      "key": "7-8-lobby",
+      "path": "/trick/7-8/lobby",
+      "kind": "page",
+      "title": "Start 7–8 Offline | Card Games",
+      "description": "Choose the bot difficulty and pulling rule, then start a two-player 7–8 match with 15 tricks and points-only scoring.",
+      "h1": "7–8 Table"
+    },
+    {
+      "key": "7-8-table",
+      "path": "/trick/7-8/table",
+      "kind": "page",
+      "title": "Play 7–8 Card Game Offline | Card Games",
+      "description": "Play 7–8 offline with a five-card trump call, face-up table stacks, legal trick play, dealer rotation, and targets of seven and eight.",
+      "h1": "7–8 Table"
+    },
+    {
+      "key": "3-2-5-lobby",
+      "path": "/trick/3-2-5/lobby",
+      "kind": "page",
+      "title": "Start 3–2–5 Offline | Card Games",
+      "description": "Choose the bot difficulty and pulling rule before a three-player 3–2–5 match with rotating targets and points-only scoring.",
+      "h1": "3–2–5 Table"
+    },
+    {
+      "key": "3-2-5-table",
+      "path": "/trick/3-2-5/table",
+      "kind": "page",
+      "title": "Play 3–2–5 Card Game Offline | Card Games",
+      "description": "Play 3–2–5 offline with counter-clockwise turns, a trump caller, blind pulling, target tracking, and a running points score.",
+      "h1": "3–2–5 Table"
+    },
+    {
+      "key": "29-lobby",
+      "path": "/trick/29/lobby",
+      "kind": "page",
+      "title": "Start Twenty-Nine Offline | Card Games",
+      "description": "Set up a free offline Twenty-Nine match with partner bots, local difficulty, contract calls, and points-only scoring.",
+      "h1": "Twenty-Nine Table"
+    },
+    {
+      "key": "29-table",
+      "path": "/trick/29/table",
+      "kind": "page",
+      "title": "Play Twenty-Nine Offline | Card Games",
+      "description": "Play Twenty-Nine with a partner bot, hidden trump, card-point contracts, Pair calls, and a local team score track.",
+      "h1": "Twenty-Nine Table"
+    },
+    {
+      "key": "dehla-pakad-lobby",
+      "path": "/trick/dehla-pakad/lobby",
+      "kind": "page",
+      "title": "Start Dehla Pakad Offline | Card Games",
+      "description": "Set the Kot target and local difficulty for a free offline Dehla Pakad match with partner and opponent bots.",
+      "h1": "Dehla Pakad Table"
+    },
+    {
+      "key": "dehla-pakad-table",
+      "path": "/trick/dehla-pakad/table",
+      "kind": "page",
+      "title": "Play Dehla Pakad Offline | Card Games",
+      "description": "Play Dehla Pakad offline with deferred trump, centre-pile collection, four Tens, partnership scores, and Kots.",
+      "h1": "Dehla Pakad Table"
+    },
+    {
+      "key": "stats",
+      "path": "/stats",
+      "kind": "page",
+      "title": "Offline Card Game Stats | Card Games",
+      "description": "Review your offline card-game stats, wins, and best scores. Everything stays on your device and scoring uses points only.",
+      "h1": "Game Stats"
+    },
+    {
+      "key": "settings",
+      "path": "/settings",
+      "kind": "page",
+      "title": "Offline Card Game Settings | Card Games",
+      "description": "Set sound, card backs, and house rules for a free offline card game. Your preferences stay on device and play uses points only.",
+      "h1": "Settings"
+    },
+    {
+      "key": "solitaire-lobby",
+      "path": "/solitaire/lobby",
+      "kind": "page",
+      "title": "Start Solitaire – Free Offline Card Game | Card Games",
+      "description": "Choose Draw 1 or Draw 3, start a Klondike deal, and play Solitaire offline with a timer, hints, undo, and points-only scoring.",
+      "h1": "Klondike Solitaire"
+    },
+    {
+      "key": "solitaire-table",
+      "path": "/solitaire/table",
+      "kind": "page",
+      "title": "Play Klondike Solitaire Offline | Card Games",
+      "description": "Play Klondike Solitaire offline. Move cards by suit and alternating color, track your score, use undo and hints, and finish with a points-only win.",
+      "h1": "Klondike Solitaire"
+    }
+  ]
+}

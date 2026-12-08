@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc></url>
+  <url><loc>/rules/solitaire</loc></url>
+  <url><loc>/rules/teen-patti</loc></url>
+  <url><loc>/rules/13-patti</loc></url>
+  <url><loc>/rules/17-patti</loc></url>
+  <url><loc>/rules/7-8</loc></url>
+  <url><loc>/rules/3-2-5</loc></url>
+  <url><loc>/rules/29</loc></url>
+  <url><loc>/rules/dehla-pakad</loc></url>
+  <url><loc>/patti/teen-patti/lobby</loc></url>
+  <url><loc>/patti/teen-patti/table</loc></url>
+  <url><loc>/patti/13-patti/lobby</loc></url>
+  <url><loc>/patti/13-patti/table</loc></url>
+  <url><loc>/patti/17-patti/lobby</loc></url>
+  <url><loc>/patti/17-patti/table</loc></url>
+  <url><loc>/trick/7-8/lobby</loc></url>
+  <url><loc>/trick/7-8/table</loc></url>
+  <url><loc>/trick/3-2-5/lobby</loc></url>
+  <url><loc>/trick/3-2-5/table</loc></url>
+  <url><loc>/trick/29/lobby</loc></url>
+  <url><loc>/trick/29/table</loc></url>
+  <url><loc>/trick/dehla-pakad/lobby</loc></url>
+  <url><loc>/trick/dehla-pakad/table</loc></url>
+  <url><loc>/stats</loc></url>
+  <url><loc>/settings</loc></url>
+  <url><loc>/solitaire/lobby</loc></url>
+  <url><loc>/solitaire/table</loc></url>
+</urlset>

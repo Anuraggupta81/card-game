@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="felt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7C47F"/>
+      <stop offset="1" stop-color="#EBA24F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="82%" cy="42%" r="60%">
+      <stop offset="0" stop-color="#FFF0D6" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#EBA24F" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".6" fill="#91400D" opacity=".12"/>
+    </pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="16" stdDeviation="15" flood-color="#63300F" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#felt)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect width="1200" height="630" fill="url(#grain)" opacity=".5"/>
+  <rect x="35" y="35" width="1130" height="560" rx="32" fill="none" stroke="#91400D" stroke-opacity=".55" stroke-width="2"/>
+  <g transform="translate(805 105)" filter="url(#shadow)">
+    <g transform="rotate(-18 105 205)">
+      <rect x="14" y="18" width="182" height="278" rx="19" fill="#f8f4e8" stroke="#e2d7bb" stroke-width="3"/>
+      <text x="34" y="75" font-family="DejaVu Sans, Arial, sans-serif" font-size="43" font-weight="700" fill="#342215">Q</text>
+      <text x="35" y="112" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" fill="#9b2826">♥</text>
+      <text x="105" y="185" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="78" fill="#9b2826">♥</text>
+    </g>
+    <g transform="rotate(13 205 205)">
+      <rect x="125" y="4" width="182" height="278" rx="19" fill="#f8f4e8" stroke="#e2d7bb" stroke-width="3"/>
+      <text x="145" y="61" font-family="DejaVu Sans, Arial, sans-serif" font-size="43" font-weight="700" fill="#342215">A</text>
+      <text x="146" y="98" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" fill="#342215">♠</text>
+      <text x="216" y="169" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="80" fill="#342215">♠</text>
+    </g>
+    <g transform="translate(95 245) rotate(-4 91 139)">
+      <rect x="0" y="0" width="182" height="278" rx="19" fill="#f8f4e8" stroke="#e2d7bb" stroke-width="3"/>
+      <text x="21" y="56" font-family="DejaVu Sans, Arial, sans-serif" font-size="43" font-weight="700" fill="#342215">K</text>
+      <text x="21" y="93" font-family="DejaVu Sans, Arial, sans-serif" font-size="35" fill="#9b2826">♦</text>
+      <text x="91" y="164" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="78" fill="#9b2826">♦</text>
+    </g>
+  </g>
+  <g fill="#342215" font-family="DejaVu Sans, Arial, sans-serif">
+    <text x="104" y="175" font-size="18" font-weight="700" letter-spacing="4" fill="#793307">THE CARD TABLE</text>
+    <text x="100" y="270" font-size="67" font-weight="700" letter-spacing="-2">Card Games</text>
+    <text x="104" y="326" font-size="27" fill="#53351F">Free card games. Ready offline.</text>
+    <text x="104" y="370" font-size="23" fill="#53351F">Klondike Solitaire and Indian card games</text>
+    <text x="104" y="414" font-size="23" fill="#53351F">with points-only scoring.</text>
+  </g>
+  <g transform="translate(104 480)">
+    <rect width="252" height="48" rx="24" fill="#91400D"/>
+    <text x="126" y="31" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.5" fill="#FFF8ED">FREE · OFFLINE · POINTS</text>
+  </g>
+</svg>

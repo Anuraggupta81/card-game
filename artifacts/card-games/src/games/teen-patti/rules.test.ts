@@ -1,0 +1,102 @@
+import { describe, expect, it } from '@jest/globals';
+import { createTeenPattiGame, legalTeenPattiActions, teenPattiReducer } from './rules';
+import { chooseTeenPattiAction } from './bot';
+
+describe('Teen Patti points-table rules', () => {
+  it('deals three cards to each player and adds a one-point boot', () => {
+    const game = createTeenPattiGame(101, 3);
+    expect(game.players).toHaveLength(4);
+    expect(game.players.every((player) => player.hand.length === 3 && player.paid === 1)).toBe(true);
+    expect(game.pot).toBe(4);
+    expect(legalTeenPattiActions(game)).toContainEqual({ type: 'blind' });
+  });
+
+  it('charges seen chaal twice the blind amount and awards the net pot', () => {
+    const game = createTeenPattiGame(12, 2);
+    const seen = teenPattiReducer(game, { type: 'chaal' });
+    expect(seen.players[0]!.seen).toBe(true);
+    expect(seen.players[0]!.paid).toBe(3);
+    expect(seen.pot).toBe(5);
+    const packed = teenPattiReducer(seen, { type: 'pack' });
+    const finalPack = teenPattiReducer(packed, { type: 'pack' });
+    expect(finalPack.status).toBe('round-complete');
+    expect(finalPack.winner).toBe(0);
+    expect(finalPack.roundScores?.reduce((sum, score) => sum + score, 0)).toBe(0);
+  });
+
+  it('offers side shows only to seen players against a seen opponent', () => {
+    let game = createTeenPattiGame(13, 2);
+    game = teenPattiReducer(game, { type: 'chaal' });
+    game = teenPattiReducer(game, { type: 'chaal' });
+    game = teenPattiReducer(game, { type: 'chaal' });
+    expect(legalTeenPattiActions(game)).toContainEqual({ type: 'side-show-request', target: 1 });
+    const requested = teenPattiReducer(game, { type: 'side-show-request', target: 1 });
+    expect(requested.status).toBe('side-show');
+    expect(requested.pot).toBe(game.pot + 2);
+  });
+
+  it('keeps tied side-show hands active and awards a tied final show to the defender', () => {
+    const game = createTeenPattiGame(17, 2);
+    const tied = {
+      ...game,
+      players: game.players.map((player, index) => ({
+        ...player,
+        hand: index < 2
+          ? [{ suit: 'S' as const, rank: 14 as const }, { suit: 'H' as const, rank: 13 as const }, { suit: 'D' as const, rank: 12 as const }]
+          : player.hand,
+        seen: true,
+      })),
+      currentPlayer: 1,
+    };
+    const challenged = {
+      ...tied,
+      status: 'side-show' as const,
+      sideShow: { requester: 0, target: 1 },
+      currentPlayer: 1,
+    };
+    const response = teenPattiReducer(challenged, { type: 'side-show-response', accept: true });
+    expect(response.players[0]!.active).toBe(true);
+    expect(response.players[1]!.active).toBe(true);
+    expect(response.lastMessage).toMatch(/tied/);
+
+    const final = {
+      ...tied,
+      players: tied.players.map((player, index) => ({ ...player, active: index < 2 })),
+      currentPlayer: 0,
+    };
+    const shown = teenPattiReducer(final, { type: 'show' });
+    expect(shown.winner).toBe(1);
+    expect(shown.lastMessage).toMatch(/non-requester/);
+  });
+
+  it('returns zero-sum scores and ends on the configured final deal', () => {
+    let game = createTeenPattiGame(18, 2, 'medium', 2);
+    game = teenPattiReducer(game, { type: 'pack' });
+    game = teenPattiReducer(game, { type: 'pack' });
+    game = teenPattiReducer(game, { type: 'pack' });
+    expect(game.status).toBe('round-complete');
+    const next = teenPattiReducer(game, { type: 'next-round' });
+    expect(next.roundNumber).toBe(2);
+    let complete = teenPattiReducer(next, { type: 'pack' });
+    complete = teenPattiReducer(complete, { type: 'pack' });
+    complete = teenPattiReducer(complete, { type: 'pack' });
+    expect(complete.status).toBe('complete');
+  });
+
+  it('runs 500 bot-only deals without illegal moves or a stalled round', () => {
+    for (let seed = 1; seed <= 500; seed += 1) {
+      let game = createTeenPattiGame(seed, 2 + (seed % 4), ['easy', 'medium', 'hard'][seed % 3] as 'easy' | 'medium' | 'hard', 1);
+      let guard = 0;
+      while (game.status !== 'complete' && guard < 100) {
+        guard += 1;
+        const action = chooseTeenPattiAction(game);
+        expect(action).not.toBeNull();
+        const next = teenPattiReducer(game, action!);
+        expect(next).not.toBe(game);
+        game = next;
+      }
+      expect(game.status).toBe('complete');
+      expect(game.roundScores?.reduce((sum, score) => sum + score, 0)).toBe(0);
+    }
+  });
+});

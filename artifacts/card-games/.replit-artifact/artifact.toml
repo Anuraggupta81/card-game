@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Card Games"
+description = "An Android-only, offline card-games app with eight playable games: Solitaire, Teen Patti, 13 Patti, 17 Patti, 7–8, 3–2–5, Twenty-Nine, and Dehla Pakad. It uses local storage and points-only scoring."
+version = "1.0.0"
+id = "artifacts/card-games"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/mobile/" ]
+localPort = 25695
+
+[services.development]
+run = "pnpm --filter @workspace/card-games run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/card-games", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/card-games", "run", "serve" ]
+
+[services.env]
+PORT = "25695"
+BASE_PATH = "/mobile/"
