@@ -138,6 +138,7 @@ function DraggableCard({
   selected,
   colors,
   style,
+  zIndex = 2,
   testID,
   onTap,
   onDrop,
@@ -149,6 +150,7 @@ function DraggableCard({
   selected: boolean;
   colors: ReturnType<typeof useColors>;
   style?: ViewStyle;
+  zIndex?: number;
   testID: string;
   onTap: () => void;
   onDrop: (x: number, y: number) => void;
@@ -183,7 +185,7 @@ function DraggableCard({
   return (
     <Animated.View
       {...responder.panHandlers}
-      style={[style, { width, height, transform: pan.getTranslateTransform(), zIndex: 2 }]}
+      style={[style, { width, height, transform: pan.getTranslateTransform(), zIndex }]}
     >
       <Pressable
         accessibilityRole="button"
@@ -601,6 +603,7 @@ export default function SolitaireTableScreen() {
                       colors={colors}
                       testID={`tableau-card-${columnIndex}-${cardIndex}`}
                       style={{ position: 'absolute', top, left: 0 }}
+                      zIndex={cardIndex + 1}
                       onTap={() => chooseTableau(columnIndex, cardIndex)}
                       onDrop={(x, y) => void checkDrop({ column: columnIndex }, column.length - cardIndex, x, y)}
                     />
