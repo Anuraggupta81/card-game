@@ -49,7 +49,9 @@ export const PLAYER_COUNT = 5;
 /** Largest single stake a round can reach. Seen bets are capped here. */
 export const MAX_STAKE = 6000;
 /** Most tokens one player can put into a single deal. */
-export const MAX_PLAYER_SPEND = 40000;
+export const MAX_PLAYER_SPEND = 20000;
+/** Largest total the shared pot can reach in one deal. */
+export const MAX_POT = 60000;
 /** Most blind plays one player can make in a deal. */
 export const MAX_BLIND_ROUNDS = 4;
 
@@ -118,7 +120,8 @@ export function legalTeenPattiActions(state: TeenPattiState, player = state.curr
   const current = state.players[player];
   if (!current?.active) return [];
   const active = state.players.filter((item) => item.active);
-  const room = MAX_PLAYER_SPEND - current.paid;
+  // A bet must fit both the player's deal cap and the pot cap.
+  const room = Math.min(MAX_PLAYER_SPEND - current.paid, MAX_POT - state.pot);
   const canBlind = blindCost(state.stake, state.lastWasSeen) <= room;
   const canBlindDouble = blindDoubleCost(state.stake, state.lastWasSeen) <= room;
   const canSee = seenCost(state.stake) <= room;

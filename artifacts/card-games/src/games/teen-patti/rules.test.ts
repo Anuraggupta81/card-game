@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { createTeenPattiGame, legalTeenPattiActions, MAX_BLIND_ROUNDS, MAX_PLAYER_SPEND, MAX_STAKE, teenPattiReducer } from './rules';
+import { createTeenPattiGame, legalTeenPattiActions, MAX_BLIND_ROUNDS, MAX_PLAYER_SPEND, MAX_POT, MAX_STAKE, teenPattiReducer } from './rules';
 import { chooseTeenPattiAction } from './bot';
 
 describe('Teen Patti points-table rules', () => {
@@ -101,14 +101,23 @@ describe('Teen Patti points-table rules', () => {
     expect(seen.players[0]!.paid - game.players[0]!.paid).toBe(MAX_STAKE);
   });
 
-  it('stops a player betting once they reach the 40000 deal cap', () => {
+  it('stops a player betting once they reach the 20000 deal cap', () => {
     const base = createTeenPattiGame(12);
-    const game = { ...base, stake: 6000, players: base.players.map((player, index) => (index === 0 ? { ...player, paid: 36000 } : player)) };
+    const game = { ...base, stake: 6000, players: base.players.map((player, index) => (index === 0 ? { ...player, paid: 16000 } : player)) };
+    // 16000 + 6000 = 22000 would exceed the cap, so neither blind nor seen is offered.
     const actions = legalTeenPattiActions(game, 0).map((action) => action.type);
     expect(actions).not.toContain('chaal');
     expect(actions).not.toContain('blind');
     expect(actions).toContain('pack');
-    expect(36000 + 6000 <= MAX_PLAYER_SPEND).toBe(false);
+    expect(MAX_PLAYER_SPEND).toBe(20000);
+  });
+
+  it('stops betting when the pot would pass 60000', () => {
+    const base = createTeenPattiGame(12);
+    const game = { ...base, stake: 6000, pot: MAX_POT - 1000 };
+    const actions = legalTeenPattiActions(game, 0).map((action) => action.type);
+    expect(actions).not.toContain('chaal');
+    expect(actions).toContain('pack');
   });
 
   it('keeps tied side-show hands active and awards a tied final show to the defender', () => {
