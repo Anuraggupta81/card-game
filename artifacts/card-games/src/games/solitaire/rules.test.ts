@@ -134,22 +134,22 @@ describe('Klondike rules', () => {
 
   it('auto-completes the remaining foundations when every card is visible', () => {
     const base = createSolitaireGame(37);
-    const foundations = {
-      S: Array.from({ length: 12 }, (_, index) => ({ suit: 'S' as const, rank: (index + 2) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 })),
-      H: Array.from({ length: 12 }, (_, index) => ({ suit: 'H' as const, rank: (index + 2) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 })),
-      D: Array.from({ length: 12 }, (_, index) => ({ suit: 'D' as const, rank: (index + 2) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 })),
-      C: Array.from({ length: 12 }, (_, index) => ({ suit: 'C' as const, rank: (index + 2) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 })),
-    };
+    // Each foundation holds Ace through Queen; the Kings are still on the tableau.
+    const pile = (suit: 'S' | 'H' | 'D' | 'C') => [
+      { suit, rank: 14 as const },
+      ...Array.from({ length: 11 }, (_, index) => ({ suit, rank: (index + 2) as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 }) ),
+    ];
+    const foundations = { S: pile('S'), H: pile('H'), D: pile('D'), C: pile('C') };
     const state: SolitaireState = {
       ...base,
       stock: [],
       waste: [],
       foundations,
       tableau: [
-        [{ suit: 'S', rank: 14, faceUp: true }],
-        [{ suit: 'H', rank: 14, faceUp: true }],
-        [{ suit: 'D', rank: 14, faceUp: true }],
-        [{ suit: 'C', rank: 14, faceUp: true }],
+        [{ suit: 'S', rank: 13, faceUp: true }],
+        [{ suit: 'H', rank: 13, faceUp: true }],
+        [{ suit: 'D', rank: 13, faceUp: true }],
+        [{ suit: 'C', rank: 13, faceUp: true }],
         [],
         [],
         [],

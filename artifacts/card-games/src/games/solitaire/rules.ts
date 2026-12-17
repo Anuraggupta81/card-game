@@ -88,10 +88,15 @@ export function canPlaceOnTableau(moving: Card, target: Card | null): boolean {
   return isRed(moving.suit) !== isRed(target.suit) && moving.rank === target.rank - 1;
 }
 
+// Aces are rank 14 in the deck, but on a foundation they come first: A, 2, 3 ... K.
+function foundationOrder(rank: number): number {
+  return rank === 14 ? 1 : rank;
+}
+
 export function canPlaceOnFoundation(card: Card, pile: readonly Card[]): boolean {
   if (pile.length === 0) return card.rank === 14;
   const top = pile[pile.length - 1]!;
-  return card.suit === top.suit && card.rank === top.rank + 1;
+  return card.suit === top.suit && foundationOrder(card.rank) === foundationOrder(top.rank) + 1;
 }
 
 function snapshot(state: SolitaireState): GameSnapshot {
