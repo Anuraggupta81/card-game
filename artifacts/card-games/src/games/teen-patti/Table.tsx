@@ -30,6 +30,7 @@ import { createSeoMetadata } from '@/src/seo/metadata';
 
 const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
   if (action.type === 'blind') return `Blind · ${blindCost(state.stake)} tokens`;
+  if (action.type === 'blind-double') return `Blind · double to ${seenCost(state.stake)} tokens`;
   if (action.type === 'chaal') return `Seen · ${seenCost(state.stake)} tokens`;
   if (action.type === 'pack') return 'Pack';
   if (action.type === 'show') return 'Show · pay tokens';
@@ -37,6 +38,9 @@ const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
   if (action.type === 'side-show-response') return action.accept ? 'Accept side show' : 'Decline side show';
   return 'Next deal';
 };
+
+/** Seconds a player has to decide before the game packs them automatically. */
+export const TURN_SECONDS = 30;
 
 const AVATAR_COLORS = ['#2F6B9A', '#7A3B8C', '#2E7D4F', '#B5651D', '#8C2F39'];
 
@@ -67,6 +71,7 @@ export default function TeenPattiTable() {
   ));
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const [resumeError, setResumeError] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
   const statsRecorded = useRef(false);
   const dispatch = (action: TeenPattiAction) => setState((current) => teenPattiReducer(current, action));
 
@@ -122,6 +127,22 @@ export default function TeenPattiTable() {
     }, 650);
     return () => clearTimeout(timer);
   }, [resumeLoaded, resumeError, state]);
+
+  // The human has TURN_SECONDS to act. If they do not, the game packs them, so their cards stay hidden.
+  useEffect(() => {
+    if (!resumeLoaded || resumeError) return;
+    const humanDecides = state.currentPlayer === 0 && (state.status === 'playing' || state.status === 'side-show');
+    if (!humanDecides) return;
+    setSecondsLeft(TURN_SECONDS);
+    const tick = setInterval(() => setSecondsLeft((seconds) => Math.max(0, seconds - 1)), 1000);
+    const timeout = setTimeout(() => {
+      dispatch(state.status === 'side-show' ? { type: 'side-show-response', accept: false } : { type: 'pack' });
+    }, TURN_SECONDS * 1000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timeout);
+    };
+  }, [resumeLoaded, resumeError, state.status, state.currentPlayer, state.actionCount]);
 
   if (!resumeLoaded) {
     return (
@@ -237,6 +258,11 @@ export default function TeenPattiTable() {
 
         <View style={[styles.messageCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
           <Text style={[styles.message, { color: colors.foreground }]}>{state.lastMessage}</Text>
+          {(isHumanTurn || isHumanSideShow) && (
+            <Text testID="teen-timer" style={[styles.hint, { color: secondsLeft <= 10 ? colors.destructive : colors.mutedForeground }]}>
+              {secondsLeft}s to decide. No action means you pack automatically.
+            </Text>
+          )}
           {isHumanTurn && <Text style={[styles.hint, { color: colors.mutedForeground }]}>Blind matches the stake ({blindCost(state.stake)} tokens). Seen doubles it ({seenCost(state.stake)} tokens). Max stake 6,000; max 40,000 per deal.</Text>}
         </View>
 

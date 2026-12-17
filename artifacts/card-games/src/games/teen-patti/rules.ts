@@ -3,6 +3,7 @@ import { compareTeenPattiHands, type TeenPattiRules } from '../../core/teenpatti
 
 export type TeenPattiAction =
   | { type: 'blind' }
+  | { type: 'blind-double' }
   | { type: 'chaal' }
   | { type: 'pack' }
   | { type: 'side-show-request'; target: number }
@@ -16,6 +17,8 @@ export type TeenPattiPlayer = {
   active: boolean;
   seen: boolean;
   paid: number;
+  /** Blind plays so far this deal. Blind is no longer offered after MAX_BLIND_ROUNDS. */
+  blinds: number;
 };
 
 export type TeenPattiState = {
@@ -43,6 +46,8 @@ const BOOT = 50;
 export const MAX_STAKE = 6000;
 /** Most tokens one player can put into a single deal. */
 export const MAX_PLAYER_SPEND = 40000;
+/** Most blind plays one player can make in a deal. */
+export const MAX_BLIND_ROUNDS = 4;
 
 export function blindCost(stake: number): number {
   return Math.min(stake, MAX_STAKE);
@@ -70,6 +75,7 @@ export function createTeenPattiGame(
     active: true,
     seen: false,
     paid: BOOT,
+    blinds: 0,
   }));
   const totalRounds = Math.max(1, Math.min(10, Math.floor(roundLimit)));
   return {
@@ -104,7 +110,10 @@ export function legalTeenPattiActions(state: TeenPattiState, player = state.curr
   const canBlind = blindCost(state.stake) <= room;
   const canSee = seenCost(state.stake) <= room;
   const actions: TeenPattiAction[] = [];
-  if (!current.seen && canBlind) actions.push({ type: 'blind' });
+  const blindOpen = !current.seen && current.blinds < MAX_BLIND_ROUNDS;
+  if (blindOpen && canBlind) actions.push({ type: 'blind' });
+  // Stay blind but double the previous stake.
+  if (blindOpen && canSee) actions.push({ type: 'blind-double' });
   if (canSee) actions.push({ type: 'chaal' });
   actions.push({ type: 'pack' });
   if (active.length === 2 && seenCost(state.stake) <= room) actions.push({ type: 'show' });
@@ -225,15 +234,16 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
   let message = state.lastMessage;
   let stake = state.stake;
 
-  if (action.type === 'blind' || action.type === 'chaal') {
+  if (action.type === 'blind' || action.type === 'blind-double' || action.type === 'chaal') {
     // Blind matches the stake. Seen (or looking at a blind hand) doubles it, and that becomes the new stake.
-    const cost = action.type === 'blind' && !current.seen ? blindCost(state.stake) : seenCost(state.stake);
+    const cost = action.type === 'blind' ? blindCost(state.stake) : seenCost(state.stake);
     players[currentIndex]!.seen = action.type === 'chaal' || current.seen;
+    if (action.type === 'blind' || action.type === 'blind-double') players[currentIndex]!.blinds += 1;
     players[currentIndex]!.paid += cost;
     pot += cost;
     stake = cost;
     nextPlayer = nextActive(players, currentIndex);
-    message = `${current.name} played ${players[currentIndex]!.seen ? 'seen' : 'blind'} for ${cost} tokens.`;
+    message = `${current.name} played ${players[currentIndex]!.seen ? 'seen' : 'blind'}${action.type === 'blind-double' ? ' (doubled)' : ''} for ${cost} tokens.`;
   } else if (action.type === 'pack') {
     players[currentIndex]!.active = false;
     const survivors = players.filter((player) => player.active);

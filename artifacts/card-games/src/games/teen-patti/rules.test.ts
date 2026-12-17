@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { createTeenPattiGame, legalTeenPattiActions, MAX_PLAYER_SPEND, MAX_STAKE, teenPattiReducer } from './rules';
+import { createTeenPattiGame, legalTeenPattiActions, MAX_BLIND_ROUNDS, MAX_PLAYER_SPEND, MAX_STAKE, teenPattiReducer } from './rules';
 import { chooseTeenPattiAction } from './bot';
 
 describe('Teen Patti points-table rules', () => {
@@ -51,6 +51,31 @@ describe('Teen Patti points-table rules', () => {
     game = teenPattiReducer(game, { type: 'chaal' });
     expect(game.players[0]!.paid).toBe(300);
     expect(game.players[0]!.seen).toBe(true);
+  });
+
+  it('allows at most four blind plays per player in a deal', () => {
+    let game = createTeenPattiGame(12, 2);
+    for (let turn = 0; turn < MAX_BLIND_ROUNDS; turn += 1) {
+      expect(legalTeenPattiActions(game, 0)).toContainEqual({ type: 'blind' });
+      game = teenPattiReducer(game, { type: 'blind' });
+      // Everyone else packs so it comes back to player 0 (the deal stays open).
+      game = { ...game, currentPlayer: 0 };
+    }
+    expect(game.players[0]!.blinds).toBe(MAX_BLIND_ROUNDS);
+    const actions = legalTeenPattiActions(game, 0).map((action) => action.type);
+    expect(actions).not.toContain('blind');
+    expect(actions).toContain('chaal');
+    expect(actions).toContain('pack');
+  });
+
+  it('lets a blind player double the stake and stay blind', () => {
+    const game = createTeenPattiGame(12, 2);
+    expect(legalTeenPattiActions(game, 0)).toContainEqual({ type: 'blind-double' });
+    const doubled = teenPattiReducer(game, { type: 'blind-double' });
+    expect(doubled.players[0]!.seen).toBe(false);
+    expect(doubled.players[0]!.blinds).toBe(1);
+    expect(doubled.players[0]!.paid).toBe(50 + 100);
+    expect(doubled.stake).toBe(100);
   });
 
   it('caps a single stake at 6000 tokens', () => {
