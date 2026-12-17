@@ -162,11 +162,17 @@ function DraggableCard({
   const responder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          Math.abs(gesture.dx) + Math.abs(gesture.dy) > 7,
+        // Claim the press on touch/mouse down (capture phase), so the card owns the gesture
+        // even when the pointer leaves the card on the first move. Short presses become taps.
+        onStartShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_event, gesture) => pan.setValue({ x: gesture.dx, y: gesture.dy }),
         onPanResponderRelease: (_event, gesture) => {
+          if (Math.abs(gesture.dx) + Math.abs(gesture.dy) <= 7) {
+            pan.setValue({ x: 0, y: 0 });
+            onTap();
+            return;
+          }
           onDrop(gesture.moveX, gesture.moveY, {
             dx: gesture.dx,
             dy: gesture.dy,
@@ -186,7 +192,7 @@ function DraggableCard({
           }
         },
       }),
-    [onDrop, pan, reduceMotion],
+    [onDrop, onTap, pan, reduceMotion],
   );
   return (
     <Animated.View
