@@ -31,7 +31,11 @@ import { createSeoMetadata } from '@/src/seo/metadata';
 const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
   if (action.type === 'blind') return `Blind · ${blindCost(state.stake)} tokens`;
   if (action.type === 'blind-double') return `Blind · double to ${seenCost(state.stake)} tokens`;
-  if (action.type === 'chaal') return `Seen · ${seenCost(state.stake)} tokens`;
+  if (action.type === 'chaal') {
+    // While blind, this is the button that reveals your cards and pays the seen amount.
+    const revealing = !state.players[0]?.seen;
+    return `${revealing ? 'See cards' : 'Seen'} · ${seenCost(state.stake)} tokens`;
+  }
   if (action.type === 'pack') return 'Pack';
   if (action.type === 'show') return 'Show · pay tokens';
   if (action.type === 'side-show-request') return `Side show · ${state.players[action.target]!.name}`;
