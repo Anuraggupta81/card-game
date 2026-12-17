@@ -83,6 +83,7 @@ export type ArrangementAction =
   | { type: 'suggest' }
   | { type: 'submit' }
   | { type: 'timeout' }
+  | { type: 'restore'; cards: Card[] }
   | { type: 'reveal-next' }
   | { type: 'next-round' };
 
@@ -414,6 +415,11 @@ export function arrangementReducer(state: ArrangementState, action: ArrangementA
         ...state.handsByPlayer.slice(1),
       ],
     };
+  }
+  if (state.status === 'arranging' && action.type === 'restore') {
+    // Undo: put back the human's earlier card order.
+    if (action.cards.length !== state.handsByPlayer[0]!.length) return state;
+    return { ...state, handsByPlayer: [[...action.cards], ...state.handsByPlayer.slice(1)] };
   }
   if (state.status === 'arranging' && action.type === 'submit') return finishArrangement(state);
   if (state.status === 'arranging' && action.type === 'timeout') {
