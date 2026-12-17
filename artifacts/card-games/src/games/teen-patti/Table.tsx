@@ -145,6 +145,8 @@ export default function TeenPattiTable() {
   const displayHand = state.status === 'round-complete' || state.status === 'complete';
   const winnerIndex = state.roundScores ? state.roundScores.indexOf(Math.max(...state.roundScores)) : -1;
   const humanActions = legalTeenPattiActions(state, 0);
+  // A blind player must not see their own cards until they have played seen (or the deal is over).
+  const handHidden = !state.players[0]!.seen && !displayHand;
   const isHumanSideShow = state.status === 'side-show' && state.currentPlayer === 0;
   const isHumanTurn = state.status === 'playing' && state.currentPlayer === 0;
   const actionLabel = (action: TeenPattiAction) => actionText(action, state);
@@ -222,8 +224,13 @@ export default function TeenPattiTable() {
             <Text style={[styles.seatState, { color: colors.mutedForeground }]}>{state.players[0]!.seen ? 'SEEN' : 'BLIND'}</Text>
           </View>
           <View style={styles.hand}>
-            {state.players[0]!.hand.map((card, index) => <AnimatedCardTile key={index} card={card} delay={index * 35} testID={`teen-human-card-${index}`} />)}
+            {state.players[0]!.hand.map((card, index) => (
+              <AnimatedCardTile key={index} card={card} hidden={handHidden} delay={index * 35} testID={`teen-human-card-${index}`} />
+            ))}
           </View>
+          {handHidden && (
+            <Text testID="teen-blind-hint" style={[styles.hint, { color: colors.mutedForeground }]}>Playing blind: your cards stay hidden until you play seen.</Text>
+          )}
         </View>
 
         <View style={[styles.messageCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
