@@ -3,20 +3,21 @@ import { createTeenPattiGame, legalTeenPattiActions, teenPattiReducer } from './
 import { chooseTeenPattiAction } from './bot';
 
 describe('Teen Patti points-table rules', () => {
-  it('deals three cards to each player and adds a one-point boot', () => {
+  it('deals three cards to each player and adds a 50-token boot', () => {
     const game = createTeenPattiGame(101, 3);
     expect(game.players).toHaveLength(4);
-    expect(game.players.every((player) => player.hand.length === 3 && player.paid === 1)).toBe(true);
-    expect(game.pot).toBe(4);
+    expect(game.players.every((player) => player.hand.length === 3 && player.paid === 50)).toBe(true);
+    expect(game.pot).toBe(200);
+    expect(game.stake).toBe(50);
     expect(legalTeenPattiActions(game)).toContainEqual({ type: 'blind' });
   });
 
-  it('charges seen chaal twice the blind amount and awards the net pot', () => {
+  it('charges seen chaal twice the stake and awards the net pot', () => {
     const game = createTeenPattiGame(12, 2);
     const seen = teenPattiReducer(game, { type: 'chaal' });
     expect(seen.players[0]!.seen).toBe(true);
-    expect(seen.players[0]!.paid).toBe(3);
-    expect(seen.pot).toBe(5);
+    expect(seen.players[0]!.paid).toBe(150);
+    expect(seen.pot).toBe(250);
     const packed = teenPattiReducer(seen, { type: 'pack' });
     const finalPack = teenPattiReducer(packed, { type: 'pack' });
     expect(finalPack.status).toBe('round-complete');
@@ -32,7 +33,24 @@ describe('Teen Patti points-table rules', () => {
     expect(legalTeenPattiActions(game)).toContainEqual({ type: 'side-show-request', target: 1 });
     const requested = teenPattiReducer(game, { type: 'side-show-request', target: 1 });
     expect(requested.status).toBe('side-show');
-    expect(requested.pot).toBe(game.pot + 2);
+    expect(requested.pot).toBe(game.pot + game.stake * 2);
+  });
+
+  it('blind matches the previous stake, and seen doubles it', () => {
+    let game = createTeenPattiGame(12, 2);
+    game = teenPattiReducer(game, { type: 'blind' });
+    expect(game.players[0]!.paid).toBe(100);
+    expect(game.stake).toBe(50);
+    game = teenPattiReducer(game, { type: 'blind' });
+    expect(game.players[1]!.paid).toBe(100);
+    game = teenPattiReducer(game, { type: 'chaal' });
+    expect(game.players[2]!.paid).toBe(150);
+    expect(game.stake).toBe(100);
+    // Player 0 is still blind, so they can keep playing blind or see, and seeing doubles the last stake.
+    expect(legalTeenPattiActions(game)).toContainEqual({ type: 'blind' });
+    game = teenPattiReducer(game, { type: 'chaal' });
+    expect(game.players[0]!.paid).toBe(300);
+    expect(game.players[0]!.seen).toBe(true);
   });
 
   it('keeps tied side-show hands active and awards a tied final show to the defender', () => {

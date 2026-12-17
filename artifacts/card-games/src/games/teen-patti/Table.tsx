@@ -27,10 +27,10 @@ import { SeoStructuredData } from '@/src/seo/SeoStructuredData';
 import { createSeoMetadata } from '@/src/seo/metadata';
 
 const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
-  if (action.type === 'blind') return 'Blind · 1 point';
-  if (action.type === 'chaal') return 'Seen · 2 points';
+  if (action.type === 'blind') return `Blind · ${state.stake} tokens`;
+  if (action.type === 'chaal') return `Seen · ${state.stake * 2} tokens`;
   if (action.type === 'pack') return 'Pack';
-  if (action.type === 'show') return 'Show · pay points';
+  if (action.type === 'show') return 'Show · pay tokens';
   if (action.type === 'side-show-request') return `Side show · ${state.players[action.target]!.name}`;
   if (action.type === 'side-show-response') return action.accept ? 'Accept side show' : 'Decline side show';
   return 'Next deal';
@@ -173,7 +173,7 @@ export default function TeenPattiTable() {
             <View style={styles.feltInner}>
               <Text style={styles.potLabel}>POT</Text>
               <Text testID="teen-patti-pot" style={styles.potValue}>{state.pot}</Text>
-              <Text style={styles.potSub}>points</Text>
+              <Text style={styles.potSub}>tokens</Text>
             </View>
           </View>
           {state.players.map((player, index) => {
@@ -197,7 +197,7 @@ export default function TeenPattiTable() {
                 </View>
                 <View style={styles.plate}>
                   <Text numberOfLines={1} style={styles.plateName}>{index === 0 ? 'You' : player.name}</Text>
-                  <Text style={styles.plateValue}>{state.scores[index] ?? 0} pts</Text>
+                  <Text style={styles.plateValue}>{state.scores[index] ?? 0} tokens</Text>
                 </View>
                 {index !== 0 && (
                   <View style={styles.seatCards}>
@@ -235,7 +235,7 @@ export default function TeenPattiTable() {
 
         <View style={[styles.messageCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
           <Text style={[styles.message, { color: colors.foreground }]}>{state.lastMessage}</Text>
-          {isHumanTurn && <Text style={[styles.hint, { color: colors.mutedForeground }]}>Seen play costs twice the blind amount.</Text>}
+          {isHumanTurn && <Text style={[styles.hint, { color: colors.mutedForeground }]}>Blind matches the stake ({state.stake} tokens). Seen doubles it ({state.stake * 2} tokens).</Text>}
         </View>
 
         {isHumanSideShow && (
@@ -287,16 +287,16 @@ export default function TeenPattiTable() {
             )}
           </View>
         )}
-        <Text style={[styles.footer, { color: colors.mutedForeground }]}>Points only. No outside value is used.</Text>
+        <Text style={[styles.footer, { color: colors.mutedForeground }]}>Stakes are in tokens. Boot is 50 tokens per player.</Text>
       </ScrollView>
       <GameTutorial
         game="teen-patti"
         title="How to play Teen Patti"
         steps={[
-          'Each player receives three cards and adds one point to the shared pot.',
-          'On your turn, choose blind play, seen play, or pack. Seen play costs twice the blind point amount.',
+          'Each player receives three cards and adds the 50-token boot to the shared pot.',
+          'On your turn, choose blind (match the previous stake) or seen (double it). Packing leaves the pot.',
           'A seen player may request a side show with the previous seen player. With two players left, request a final show.',
-          'The highest active hand takes the points pot. A tied final show goes to the player who did not request it.',
+          'The highest active hand takes the token pot. A tied final show goes to the player who did not request it.',
         ]}
       />
     </SafeAreaView>

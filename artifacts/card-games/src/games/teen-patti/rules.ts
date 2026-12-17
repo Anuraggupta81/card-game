@@ -22,6 +22,8 @@ export type TeenPattiState = {
   players: TeenPattiPlayer[];
   currentPlayer: number;
   pot: number;
+  /** Amount the previous player put in. Blind matches it; seen pays double it. */
+  stake: number;
   status: 'playing' | 'side-show' | 'round-complete' | 'complete';
   sideShow: { requester: number; target: number } | null;
   scores: number[];
@@ -36,7 +38,7 @@ export type TeenPattiState = {
   lastMessage: string;
 };
 
-const BOOT = 1;
+const BOOT = 50;
 const MAX_ACTIONS_PER_ROUND = 60;
 
 export function createTeenPattiGame(
@@ -62,6 +64,7 @@ export function createTeenPattiGame(
     players,
     currentPlayer: 0,
     pot: playerCount * BOOT,
+    stake: BOOT,
     status: 'playing',
     sideShow: null,
     scores: scores ? [...scores] : Array(playerCount).fill(0) as number[],
@@ -73,7 +76,7 @@ export function createTeenPattiGame(
     actionCount: 0,
     rules,
     winner: null,
-    lastMessage: 'Your turn. Choose blind or seen play.',
+    lastMessage: 'Your turn. Choose blind (match the stake) or seen (double the stake).',
   };
 }
 
@@ -166,7 +169,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       };
     }
     const players = state.players.map((player) => ({ ...player }));
-    const cost = 2;
+    const cost = state.stake * 2;
     players[requester]!.paid += cost;
     const pot = state.pot + cost;
     const comparison = compareTeenPattiHands(players[requester]!.hand, players[target]!.hand, state.rules);
@@ -187,6 +190,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       ...state,
       players,
       pot,
+      stake: cost,
       status: 'playing',
       sideShow: null,
       currentPlayer: nextActive(players, comparison < 0 ? target : requester),
@@ -203,14 +207,17 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
   let pot = state.pot;
   let nextPlayer = currentIndex;
   let message = state.lastMessage;
+  let stake = state.stake;
 
   if (action.type === 'blind' || action.type === 'chaal') {
-    const cost = action.type === 'blind' ? 1 : 2;
+    // Blind matches the stake. Seen (or looking at a blind hand) doubles it, and that becomes the new stake.
+    const cost = action.type === 'blind' && !current.seen ? state.stake : state.stake * 2;
     players[currentIndex]!.seen = action.type === 'chaal' || current.seen;
     players[currentIndex]!.paid += cost;
     pot += cost;
+    stake = cost;
     nextPlayer = nextActive(players, currentIndex);
-    message = `${current.name} played ${action.type === 'blind' ? 'blind' : 'seen'} for ${cost} point${cost === 1 ? '' : 's'}.`;
+    message = `${current.name} played ${players[currentIndex]!.seen ? 'seen' : 'blind'} for ${cost} tokens.`;
   } else if (action.type === 'pack') {
     players[currentIndex]!.active = false;
     const survivors = players.filter((player) => player.active);
@@ -221,13 +228,14 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
     nextPlayer = nextActive(players, currentIndex);
     message = `${current.name} packed.`;
   } else if (action.type === 'side-show-request') {
-    const cost = 2;
+    const cost = state.stake * 2;
     players[currentIndex]!.paid += cost;
     pot += cost;
     return {
       ...state,
       players,
       pot,
+      stake: cost,
       status: 'side-show',
       sideShow: { requester: currentIndex, target: action.target },
       currentPlayer: action.target,
@@ -235,7 +243,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       lastMessage: `${current.name} requested a side show. Accept or decline.`,
     };
   } else if (action.type === 'show') {
-    const cost = current.seen ? 2 : 1;
+    const cost = current.seen ? state.stake * 2 : state.stake;
     players[currentIndex]!.paid += cost;
     pot += cost;
     const otherIndex = players.findIndex((player, index) => index !== currentIndex && player.active);
@@ -257,7 +265,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
   }
 
   const actionCount = state.actionCount + 1;
-  const nextState = { ...state, players, pot, currentPlayer: nextPlayer, actionCount, lastMessage: message };
+  const nextState = { ...state, players, pot, stake, currentPlayer: nextPlayer, actionCount, lastMessage: message };
   if (players.filter((player) => player.active).length === 1) {
     const winner = players.findIndex((player) => player.active);
     return completeRound(nextState, winner, `${players[winner]!.name} wins the pot.`, players, pot);
