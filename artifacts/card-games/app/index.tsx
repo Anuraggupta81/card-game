@@ -16,6 +16,7 @@ import { SeoHead } from '@/src/seo/SeoHead';
 import { SeoStructuredData } from '@/src/seo/SeoStructuredData';
 import { createSeoMetadata } from '@/src/seo/metadata';
 import { loadGameResumes, loadSolitaireResume, loadStats, type GameStats } from '@/src/storage';
+import { claimDailyTokens, type DailyClaim } from '@/src/tokens';
 
 type Game = {
   id: string;
@@ -61,8 +62,11 @@ export default function HomeScreen() {
   });
   const [hasResume, setHasResume] = useState(false);
   const [resumableGames, setResumableGames] = useState<string[]>([]);
+  const [wallet, setWallet] = useState<DailyClaim | null>(null);
 
   useEffect(() => {
+    // Claim today's free tokens once, on the first open of the day.
+    void claimDailyTokens().then(setWallet);
     Promise.all([loadStats(), loadSolitaireResume(), loadGameResumes()]).then(([stats, resume, gameResumes]) => {
       setTableStats({
         played: Object.values(stats).reduce((sum, item) => sum + item.played, 0),
@@ -150,6 +154,17 @@ export default function HomeScreen() {
           );
         })}
 
+          {wallet && (
+            <View testID="home-tokens" style={[styles.tokenCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
+              <Text style={[styles.tokenLabel, { color: colors.mutedForeground }]}>TOKENS</Text>
+              <Text style={[styles.tokenValue, { color: colors.foreground }]}>{wallet.balance.toLocaleString('en-US')}</Text>
+              <Text style={[styles.tokenNote, { color: colors.mutedForeground }]}>
+                {wallet.granted > 0
+                  ? `+${wallet.granted.toLocaleString('en-US')} free today · day ${wallet.streak} of your streak`
+                  : `Today's free tokens already claimed · day ${wallet.streak} of your streak`}
+              </Text>
+            </View>
+          )}
         <View style={styles.sectionHeading}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>All games</Text>
           <Text style={[styles.sectionCount, { color: colors.mutedForeground }]}>{GAMES.filter((game) => game.status === 'ready').length} READY</Text>
@@ -267,4 +282,8 @@ const styles = StyleSheet.create({
   footerDivider: { width: 1, height: 14 },
   offlineLabel: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   offlineDot: { width: 6, height: 6, borderRadius: 4 },
+  tokenCard: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 4 },
+  tokenLabel: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.2 },
+  tokenValue: { fontFamily: 'Inter_700Bold', fontSize: 26 },
+  tokenNote: { fontFamily: 'Inter_400Regular', fontSize: 11 },
 });
