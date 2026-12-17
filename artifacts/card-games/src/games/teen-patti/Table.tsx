@@ -37,7 +37,8 @@ const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
     const revealing = !state.players[0]?.seen;
     return `${revealing ? 'See cards' : 'Seen'} · ${seenCost(state.stake)} tokens`;
   }
-  if (action.type === 'pack') return 'Pack';
+  if (action.type === 'pack') return 'Pack (fold)';
+  if (action.type === 'view') return 'View cards';
   if (action.type === 'show') return 'Show · pay tokens';
   if (action.type === 'side-show-request') return `Side show · ${state.players[action.target]!.name}`;
   if (action.type === 'side-show-response') return action.accept ? 'Accept side show' : 'Decline side show';
@@ -250,7 +251,7 @@ export default function TeenPattiTable() {
                       <AnimatedCardTile
                         key={`${index}-${cardIndex}`}
                         card={card}
-                        hidden={!displayHand}
+                        hidden={!displayHand || player.packed}
                         small
                         testID={`teen-card-${index}-${cardIndex}`}
                       />
@@ -309,7 +310,7 @@ export default function TeenPattiTable() {
               onPress={() => setDoubled(false)}
               style={[styles.stepButton, { borderColor: colors.border, backgroundColor: colors.feltLight, opacity: canDouble && doubled ? 1 : 0.35 }]}
             >
-              <Feather name="minus" size={20} color={colors.foreground} />
+              <Text style={[styles.stepText, { color: colors.foreground }]}>−</Text>
             </Pressable>
             <Pressable
               testID="teen-chaal"
@@ -327,21 +328,19 @@ export default function TeenPattiTable() {
               onPress={() => setDoubled(true)}
               style={[styles.stepButton, { borderColor: colors.border, backgroundColor: colors.feltLight, opacity: canDouble && !doubled ? 1 : 0.35 }]}
             >
-              <Feather name="plus" size={20} color={colors.foreground} />
+              <Text style={[styles.stepText, { color: colors.foreground }]}>+</Text>
             </Pressable>
           </View>
-            {canMatch && canChaal && (
-                <Pressable
-                  testID="teen-see-cards"
-                  accessibilityRole="button"
-                  onPress={() => dispatch({ type: 'chaal' })}
-                  style={[styles.seeCardsButton, { borderColor: colors.border, backgroundColor: colors.feltLight }]}
-                >
-                  <Text style={[styles.actionText, { color: colors.foreground }]}>See cards · {seenCost(state.stake)} tokens</Text>
-                </Pressable>
-              )}
           </>
         ) : null)}
+
+        {isHumanTurn && humanActions.some((action) => action.type === 'view') && (
+          <View style={styles.actionGrid}>
+            <Pressable testID="teen-view-cards" accessibilityRole="button" onPress={() => dispatch({ type: 'view' })} style={[styles.actionButton, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
+              <Text style={[styles.actionText, { color: colors.foreground }]}>View cards · no bet</Text>
+            </Pressable>
+          </View>
+        )}
 
         {isHumanTurn && humanActions.some((action) => action.type === 'pack') && (
           <View style={styles.actionGrid}>
@@ -416,6 +415,7 @@ const styles = StyleSheet.create({
   seatCards: { flexDirection: 'row', gap: 3, marginTop: 2 },
   seatState: { fontFamily: 'Inter_700Bold', fontSize: 8, letterSpacing: 0.7 },
   chaalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepText: { fontFamily: 'Inter_700Bold', fontSize: 26, lineHeight: 30 },
   stepButton: { width: 52, height: 52, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   seeCardsButton: { minHeight: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   chaalButton: { flex: 1, minHeight: 52, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

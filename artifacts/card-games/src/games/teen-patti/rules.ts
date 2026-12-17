@@ -4,6 +4,8 @@ import { compareTeenPattiHands, type TeenPattiRules } from '../../core/teenpatti
 export type TeenPattiAction =
   | { type: 'blind' }
   | { type: 'blind-double' }
+  /** Look at your cards without betting. Your turn stays with you, and you are seen from then on. */
+  | { type: 'view' }
   | { type: 'chaal' }
   | { type: 'pack' }
   | { type: 'side-show-request'; target: number }
@@ -19,6 +21,8 @@ export type TeenPattiPlayer = {
   paid: number;
   /** Blind plays so far this deal. Blind is no longer offered after MAX_BLIND_ROUNDS. */
   blinds: number;
+  /** Packed players stay hidden at showdown. */
+  packed: boolean;
 };
 
 export type TeenPattiState = {
@@ -89,6 +93,7 @@ export function createTeenPattiGame(
     seen: false,
     paid: BOOT,
     blinds: 0,
+    packed: false,
   }));
   const totalRounds = Math.max(1, Math.min(10, Math.floor(roundLimit)));
   return {
@@ -126,6 +131,7 @@ export function legalTeenPattiActions(state: TeenPattiState, player = state.curr
   const canBlindDouble = blindDoubleCost(state.stake, state.lastWasSeen) <= room;
   const canSee = seenCost(state.stake) <= room;
   const actions: TeenPattiAction[] = [];
+  if (!current.seen) actions.push({ type: 'view' });
   const blindOpen = !current.seen && current.blinds < MAX_BLIND_ROUNDS;
   if (blindOpen && canBlind) actions.push({ type: 'blind' });
   // Stay blind but double the previous stake.
@@ -139,6 +145,14 @@ export function legalTeenPattiActions(state: TeenPattiState, player = state.curr
     });
   }
   return actions;
+}
+
+/** Best still-active hand, used when a deal ends without a single survivor. */
+function showdownWinner(players: readonly TeenPattiPlayer[], rules: TeenPattiRules): number {
+  const contenders = players.flatMap((player, index) => (player.active ? [index] : []));
+  return contenders.reduce((best, index) =>
+    compareTeenPattiHands(players[index]!.hand, players[best]!.hand, rules) > 0 ? index : best,
+  contenders[0]!);
 }
 
 function nextActive(players: readonly TeenPattiPlayer[], player: number): number {
@@ -214,8 +228,14 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
     players[requester]!.paid += cost;
     const pot = state.pot + cost;
     const comparison = compareTeenPattiHands(players[requester]!.hand, players[target]!.hand, state.rules);
-    if (comparison < 0) players[requester]!.active = false;
-    if (comparison > 0) players[target]!.active = false;
+    if (comparison < 0) {
+      players[requester]!.active = false;
+      players[requester]!.packed = true;
+    }
+    if (comparison > 0) {
+      players[target]!.active = false;
+      players[target]!.packed = true;
+    }
     const activeCount = players.filter((player) => player.active).length;
     if (activeCount === 1) {
       const winner = players.findIndex((player) => player.active);
@@ -243,6 +263,15 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
     };
   }
   if (!actionIsLegal(state, action)) return state;
+  if (action.type === 'view') {
+    const players = state.players.map((player, index) => (index === state.currentPlayer ? { ...player, seen: true } : player));
+    return {
+      ...state,
+      players,
+      actionCount: state.actionCount + 1,
+      lastMessage: `${players[state.currentPlayer]!.name} looked at their cards.`,
+    };
+  }
   const currentIndex = state.currentPlayer;
   const current = state.players[currentIndex]!;
   const players = state.players.map((player) => ({ ...player }));
@@ -269,6 +298,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
     message = `${current.name} played ${players[currentIndex]!.seen ? 'seen' : 'blind'}${action.type === 'blind-double' ? ' (doubled)' : ''} for ${cost} tokens.`;
   } else if (action.type === 'pack') {
     players[currentIndex]!.active = false;
+    players[currentIndex]!.packed = true;
     const survivors = players.filter((player) => player.active);
     if (survivors.length === 1) {
       const winner = players.findIndex((player) => player.active);
@@ -320,11 +350,13 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
     const winner = players.findIndex((player) => player.active);
     return completeRound(nextState, winner, `${players[winner]!.name} wins the pot.`, players, pot);
   }
+  if (pot >= MAX_POT) {
+    // Pot limit reached: the deal stops, the active hands are shown, and the best one takes the pot.
+    const winner = showdownWinner(players, state.rules);
+    return completeRound(nextState, winner, `Pot limit reached. ${players[winner]!.name} wins the pot on hand strength.`, players, pot);
+  }
   if (actionCount >= MAX_ACTIONS_PER_ROUND) {
-    const activeIndexes = players.flatMap((player, index) => player.active ? [index] : []);
-    const winner = activeIndexes.reduce((best, index) =>
-      compareTeenPattiHands(players[index]!.hand, players[best]!.hand, state.rules) > 0 ? index : best,
-    activeIndexes[0]!);
+    const winner = showdownWinner(players, state.rules);
     return completeRound(nextState, winner, `${players[winner]!.name} wins on hand strength.`, players, pot);
   }
   return nextState;

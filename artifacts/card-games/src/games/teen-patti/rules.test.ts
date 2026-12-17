@@ -112,6 +112,30 @@ describe('Teen Patti points-table rules', () => {
     expect(MAX_PLAYER_SPEND).toBe(20000);
   });
 
+  it('ends the deal and shows the best active hand when the pot reaches 60000', () => {
+    const base = createTeenPattiGame(12);
+    // A blind of 100 takes the pot exactly to the 60000 limit.
+    const game = { ...base, stake: 100, lastWasSeen: false, pot: MAX_POT - 100 };
+    const next = teenPattiReducer(game, { type: 'blind' });
+    expect(next.pot).toBe(MAX_POT);
+    expect(next.status).toBe('round-complete');
+    expect(next.lastMessage).toMatch(/Pot limit reached/);
+  });
+
+  it('lets a blind player view their cards for free and keeps the turn', () => {
+    const game = createTeenPattiGame(12);
+    expect(legalTeenPattiActions(game, 0)).toContainEqual({ type: 'view' });
+    const viewed = teenPattiReducer(game, { type: 'view' });
+    expect(viewed.players[0]!.seen).toBe(true);
+    expect(viewed.players[0]!.paid).toBe(50);
+    expect(viewed.pot).toBe(game.pot);
+    expect(viewed.currentPlayer).toBe(0);
+    expect(legalTeenPattiActions(viewed, 0)).not.toContainEqual({ type: 'view' });
+    // Once seen, playing chaal costs twice the stake.
+    const chaal = teenPattiReducer(viewed, { type: 'chaal' });
+    expect(chaal.players[0]!.paid).toBe(150);
+  });
+
   it('stops betting when the pot would pass 60000', () => {
     const base = createTeenPattiGame(12);
     const game = { ...base, stake: 6000, pot: MAX_POT - 1000 };
