@@ -37,6 +37,7 @@ import { isRed, rankLabel, suitSymbol, type Card, type Suit } from '@/src/core/c
 import {
   canPlaceOnFoundation,
   createSolitaireGame,
+  legalMoves,
   solitaireReducer,
   type MoveDestination,
   type MoveSource,
@@ -143,6 +144,7 @@ function DraggableCard({
   zIndex = 2,
   testID,
   onTap,
+  onDoubleTap,
   onDrop,
 }: {
   card: Card;
@@ -155,10 +157,12 @@ function DraggableCard({
   zIndex?: number;
   testID: string;
   onTap: () => void;
+  onDoubleTap?: () => void;
   onDrop: (x: number, y: number, offset: DragOffset) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const lastTapAt = useRef(0);
   const responder = useMemo(
     () =>
       PanResponder.create({
@@ -170,7 +174,15 @@ function DraggableCard({
         onPanResponderRelease: (_event, gesture) => {
           if (Math.abs(gesture.dx) + Math.abs(gesture.dy) <= 7) {
             pan.setValue({ x: 0, y: 0 });
-            onTap();
+            const now = Date.now();
+            if (onDoubleTap && now - lastTapAt.current < 350) {
+              // Second tap in quick succession: send the card to its best legal place.
+              lastTapAt.current = 0;
+              onDoubleTap();
+            } else {
+              lastTapAt.current = now;
+              onTap();
+            }
             return;
           }
           onDrop(gesture.moveX, gesture.moveY, {
@@ -192,7 +204,7 @@ function DraggableCard({
           }
         },
       }),
-    [onDrop, onTap, pan, reduceMotion],
+    [onDrop, onTap, onDoubleTap, pan, reduceMotion],
   );
   return (
     <Animated.View
@@ -329,6 +341,26 @@ export default function SolitaireTableScreen() {
       setSelection({ source: { column: columnIndex }, count: column.length - cardIndex });
     },
     [state, tryFoundation],
+  );
+
+  // Double-tap: move the card (or run) to the foundation if legal, otherwise to the first legal column.
+  const autoPlace = useCallback(
+    (source: MoveSource, count: number) => {
+      if (!state) return;
+      const candidates = legalMoves(state).flatMap((action) =>
+        action.type === 'move' && action.move.count === count &&
+        JSON.stringify(action.move.source) === JSON.stringify(source)
+          ? [action.move]
+          : [],
+      );
+      const best = candidates.find((candidate) => candidate.destination === 'foundation') ?? candidates[0];
+      if (!best) {
+        setHintText('No legal place for that card yet.');
+        return;
+      }
+      move(best);
+    },
+    [move, state],
   );
 
   const tapColumn = (columnIndex: number) => {
@@ -552,6 +584,7 @@ export default function SolitaireTableScreen() {
                   colors={colors}
                   testID="waste-card"
                   onTap={chooseWaste}
+                  onDoubleTap={() => autoPlace('waste', 1)}
                   onDrop={(x, y, offset) => void checkDrop('waste', 1, x, y, offset)}
                 />
               ) : <View style={[styles.emptySlot, { width: cardWidth, height: cardHeight, borderColor: colors.border }]} />}
@@ -647,6 +680,7 @@ export default function SolitaireTableScreen() {
                       style={{ position: 'absolute', top, left: 0 }}
                       zIndex={cardIndex + 1}
                       onTap={() => chooseTableau(columnIndex, cardIndex)}
+                      onDoubleTap={() => autoPlace({ column: columnIndex }, column.length - cardIndex)}
                       onDrop={(x, y, offset) => void checkDrop({ column: columnIndex }, column.length - cardIndex, x, y, offset)}
                     />
                   );
