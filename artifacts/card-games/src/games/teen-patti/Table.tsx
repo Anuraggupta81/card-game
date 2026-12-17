@@ -9,8 +9,10 @@ import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
 import { chooseTeenPattiAction } from './bot';
 import {
+  blindCost,
   createTeenPattiGame,
   legalTeenPattiActions,
+  seenCost,
   teenPattiReducer,
   type TeenPattiAction,
   type TeenPattiState,
@@ -27,8 +29,8 @@ import { SeoStructuredData } from '@/src/seo/SeoStructuredData';
 import { createSeoMetadata } from '@/src/seo/metadata';
 
 const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
-  if (action.type === 'blind') return `Blind · ${state.stake} tokens`;
-  if (action.type === 'chaal') return `Seen · ${state.stake * 2} tokens`;
+  if (action.type === 'blind') return `Blind · ${blindCost(state.stake)} tokens`;
+  if (action.type === 'chaal') return `Seen · ${seenCost(state.stake)} tokens`;
   if (action.type === 'pack') return 'Pack';
   if (action.type === 'show') return 'Show · pay tokens';
   if (action.type === 'side-show-request') return `Side show · ${state.players[action.target]!.name}`;
@@ -235,7 +237,7 @@ export default function TeenPattiTable() {
 
         <View style={[styles.messageCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
           <Text style={[styles.message, { color: colors.foreground }]}>{state.lastMessage}</Text>
-          {isHumanTurn && <Text style={[styles.hint, { color: colors.mutedForeground }]}>Blind matches the stake ({state.stake} tokens). Seen doubles it ({state.stake * 2} tokens).</Text>}
+          {isHumanTurn && <Text style={[styles.hint, { color: colors.mutedForeground }]}>Blind matches the stake ({blindCost(state.stake)} tokens). Seen doubles it ({seenCost(state.stake)} tokens). Max stake 6,000; max 40,000 per deal.</Text>}
         </View>
 
         {isHumanSideShow && (

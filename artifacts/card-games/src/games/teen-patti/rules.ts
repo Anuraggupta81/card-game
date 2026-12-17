@@ -39,6 +39,18 @@ export type TeenPattiState = {
 };
 
 const BOOT = 50;
+/** Largest single stake a round can reach. Seen bets are capped here. */
+export const MAX_STAKE = 6000;
+/** Most tokens one player can put into a single deal. */
+export const MAX_PLAYER_SPEND = 40000;
+
+export function blindCost(stake: number): number {
+  return Math.min(stake, MAX_STAKE);
+}
+
+export function seenCost(stake: number): number {
+  return Math.min(stake * 2, MAX_STAKE);
+}
 const MAX_ACTIONS_PER_ROUND = 60;
 
 export function createTeenPattiGame(
@@ -88,11 +100,15 @@ export function legalTeenPattiActions(state: TeenPattiState, player = state.curr
   const current = state.players[player];
   if (!current?.active) return [];
   const active = state.players.filter((item) => item.active);
-  const actions: TeenPattiAction[] = current.seen
-    ? [{ type: 'chaal' }, { type: 'pack' }]
-    : [{ type: 'blind' }, { type: 'chaal' }, { type: 'pack' }];
-  if (active.length === 2) actions.push({ type: 'show' });
-  if (current.seen && active.length > 2) {
+  const room = MAX_PLAYER_SPEND - current.paid;
+  const canBlind = blindCost(state.stake) <= room;
+  const canSee = seenCost(state.stake) <= room;
+  const actions: TeenPattiAction[] = [];
+  if (!current.seen && canBlind) actions.push({ type: 'blind' });
+  if (canSee) actions.push({ type: 'chaal' });
+  actions.push({ type: 'pack' });
+  if (active.length === 2 && seenCost(state.stake) <= room) actions.push({ type: 'show' });
+  if (current.seen && active.length > 2 && seenCost(state.stake) <= room) {
     state.players.forEach((other, index) => {
       if (index !== player && other.active && other.seen) actions.push({ type: 'side-show-request', target: index });
     });
@@ -169,7 +185,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       };
     }
     const players = state.players.map((player) => ({ ...player }));
-    const cost = state.stake * 2;
+    const cost = seenCost(state.stake);
     players[requester]!.paid += cost;
     const pot = state.pot + cost;
     const comparison = compareTeenPattiHands(players[requester]!.hand, players[target]!.hand, state.rules);
@@ -211,7 +227,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
 
   if (action.type === 'blind' || action.type === 'chaal') {
     // Blind matches the stake. Seen (or looking at a blind hand) doubles it, and that becomes the new stake.
-    const cost = action.type === 'blind' && !current.seen ? state.stake : state.stake * 2;
+    const cost = action.type === 'blind' && !current.seen ? blindCost(state.stake) : seenCost(state.stake);
     players[currentIndex]!.seen = action.type === 'chaal' || current.seen;
     players[currentIndex]!.paid += cost;
     pot += cost;
@@ -228,7 +244,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
     nextPlayer = nextActive(players, currentIndex);
     message = `${current.name} packed.`;
   } else if (action.type === 'side-show-request') {
-    const cost = state.stake * 2;
+    const cost = seenCost(state.stake);
     players[currentIndex]!.paid += cost;
     pot += cost;
     return {
@@ -243,7 +259,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       lastMessage: `${current.name} requested a side show. Accept or decline.`,
     };
   } else if (action.type === 'show') {
-    const cost = current.seen ? state.stake * 2 : state.stake;
+    const cost = current.seen ? seenCost(state.stake) : blindCost(state.stake);
     players[currentIndex]!.paid += cost;
     pot += cost;
     const otherIndex = players.findIndex((player, index) => index !== currentIndex && player.active);
