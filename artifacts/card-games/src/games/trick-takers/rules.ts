@@ -66,8 +66,9 @@ export function targetOrder(game: TrickGameId, dealer: number): number[] {
   return targets;
 }
 
+/** 7-8: the non-dealer calls trump (Pagat). 3-2-5: the dealer-right player calls. */
 export function trumpCaller(game: TrickGameId, dealer: number): number {
-  return game === '7-8' ? dealer : (dealer + 1) % 3;
+  return game === '7-8' ? (dealer + 1) % 2 : (dealer + 1) % 3;
 }
 
 export function effectiveSuit(card: Card, trump: Suit | null): Suit {
@@ -364,7 +365,8 @@ export function trickGameReducer(state: TrickGameState, action: TrickGameAction)
           ...state.undealt.slice(player * 5, player * 5 + 5),
         ])
       : state.hands.map(() => []);
-    const startPlayer = state.game === '3-2-5' ? state.caller : state.dealer;
+    // The caller leads the first trick in 7-8 (non-dealer), and in 3-2-5.
+    const startPlayer = state.caller;
     return {
       ...state,
       stage: 'playing',

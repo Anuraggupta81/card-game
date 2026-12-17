@@ -301,7 +301,7 @@ export default function TrickTable() {
         title={`How to play ${GAME_NAMES[game]}`}
         steps={game === '7-8'
           ? [
-              'The caller chooses trump after seeing five cards. Each player has five hand cards and five two-card table stacks.',
+              'The non-dealer calls trump after seeing five cards and leads the first trick. Each player has five hand cards and five two-card table stacks.',
               'Play from your hand or a face-up table card. A covered card turns face up after its top card is played.',
               'Follow suit when possible. The two Sevens always count as trump.',
               'Play 15 tricks. The dealer targets seven; the other player targets eight.',

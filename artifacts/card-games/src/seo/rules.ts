@@ -60,9 +60,9 @@ export const RULES_PAGES: RulesPage[] = [
     sections: [
       { heading: 'Players', paragraphs: ['Play head-to-head against one computer opponent. The dealer rotates after every deal.'] },
       { heading: 'Cards', paragraphs: ['Use 8 through Ace in every suit, plus the Seven of Hearts and Seven of Spades. Both Sevens count as trump for following suit and winning tricks. Trump order is Seven of Hearts, Seven of Spades, then Ace down to 8.'] },
-      { heading: 'Deal', paragraphs: ['Each player receives five cards first. The dealer calls trump, then each player receives ten more cards arranged into five three-card stacks. The face-up top card of a stack is playable; its covered card turns up after the trick.'] },
-      { heading: 'Play', paragraphs: ['Play 15 tricks. Follow the led suit when possible; if trump is led, either Seven counts as trump. Trump beats the led suit, and otherwise the highest card in the led suit wins. The dealer targets seven tricks and the other player targets eight.'] },
-      { heading: 'Scoring', paragraphs: ['Taking more than your target wins the deal. Taking exactly seven and eight tricks is a tie. Match points add tricks taken minus target. Pulling is on by default: from deal two, players exchange the required number of unseen cards based on the previous deal.'] },
+      { heading: 'Deal', paragraphs: ['The dealer deals five cards to each player. The non-dealer looks at their five cards and calls trump. The dealer then deals each player five two-card stacks: one face-up card on top of one face-down card. Each player therefore has five hand cards and five stacks, fifteen cards in all.'] },
+      { heading: 'Play', paragraphs: ['Play 15 tricks. Follow the led suit when possible; if trump is led, either Seven counts as trump. Trump beats the led suit, and otherwise the highest card in the led suit wins. The non-dealer leads the first trick. The dealer targets seven tricks and the non-dealer targets eight; each needs more than their target to win the deal.'] },
+      { heading: 'Scoring', paragraphs: ['The dealer wins with eight or more tricks, and the non-dealer wins with nine or more. Seven to the dealer and eight to the non-dealer is a tie. Match points add tricks taken minus target. Pulling is on by default: from deal two, players exchange the required number of unseen cards based on the previous deal.'] },
     ],
   },
   {

@@ -73,13 +73,16 @@ describe('7–8 and 3–2–5 shared rules', () => {
     expect(state.stacks.map((playerStacks) => playerStacks.length)).toEqual([5, 5]);
     expect(state.stacks.flat().every((stack) => stack.cards.length === 3 && stack.revealedTop)).toBe(true);
 
+    // The non-dealer (caller) leads the first trick in 7-8.
+    const lead = state.currentPlayer;
+    expect(lead).toBe(1);
     const card = legalTrickCards(state)[0]!;
-    const firstStack = state.stacks[0]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === card.suit && item.rank === card.rank));
+    const firstStack = state.stacks[lead]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === card.suit && item.rank === card.rank));
     state = trickGameReducer(state, { type: 'play-card', card, stackIndex: firstStack });
-    expect(state.stacks[0]![firstStack]!.cards).toHaveLength(2);
-    expect(state.stacks[0]![firstStack]!.revealedTop).toBe(false);
+    expect(state.stacks[lead]![firstStack]!.cards).toHaveLength(2);
+    expect(state.stacks[lead]![firstStack]!.revealedTop).toBe(false);
     const response = legalTrickCards(state)[0]!;
-    const responseStack = state.stacks[1]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === response.suit && item.rank === response.rank));
+    const responseStack = state.stacks[1 - lead]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === response.suit && item.rank === response.rank));
     state = trickGameReducer(state, { type: 'play-card', card: response, stackIndex: responseStack });
     expect(state.tricksCompleted).toBe(1);
     expect(state.stacks.flat().filter((stack) => stack.cards.length > 0).every((stack) => stack.revealedTop)).toBe(true);

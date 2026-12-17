@@ -213,9 +213,10 @@ export default function ArrangementTable() {
   const isArranging = state.status === 'arranging';
   const isRevealing = state.status === 'revealing';
   const shownHand = state.revealIndex;
-  const spareIndex = humanCards.length - 1;
+  const scoredCount = spec.handSizes.reduce((sum, size) => sum + size, 0);
+  const discardStart = scoredCount;
 
-  // Hands are laid out in order by spec.handSizes; the last card is the spare.
+  // Hands are laid out in order by spec.handSizes; the remaining cards are discards (spare for 13 Patti).
   const groups: Card[][] = [];
   let cursor = 0;
   spec.handSizes.forEach((size) => {
@@ -334,7 +335,7 @@ export default function ArrangementTable() {
             {groups.map((hand, h) => (
               <View key={h} style={styles.handRow}>
                 <View style={styles.handInfo}>
-                  <Text style={styles.handTitle}>Hand {h + 1}{spec.handSizes[h] === 4 ? ' · four cards' : ''}</Text>
+                  <Text style={styles.handTitle}>Hand {h + 1}</Text>
                   <View style={styles.tag}>
                     <Text style={styles.tagText}>{strengthLabel(hand, state)}</Text>
                   </View>
@@ -356,21 +357,24 @@ export default function ArrangementTable() {
                 </View>
               </View>
             ))}
-            {humanCards[spareIndex] ? (
-              <View style={[styles.handRow, styles.spareRow]}>
-                <View style={styles.handInfo}>
-                  <Text style={styles.handTitle}>Spare</Text>
-                  <Text style={styles.spareSub}>Not used in scoring</Text>
+            {humanCards.slice(discardStart).map((card, k) => {
+              const index = discardStart + k;
+              return (
+                <View key={index} style={[styles.handRow, styles.spareRow]}>
+                  <View style={styles.handInfo}>
+                    <Text style={styles.handTitle}>{humanCards.length - scoredCount > 1 ? `Discard ${k + 1}` : 'Spare'}</Text>
+                    <Text style={styles.spareSub}>Not used in scoring</Text>
+                  </View>
+                  <PlayingCard
+                    card={card}
+                    width={60}
+                    selected={selectedCard === index}
+                    onPress={() => swapCards(index)}
+                    testID={`arrangement-card-${index}`}
+                  />
                 </View>
-                <PlayingCard
-                  card={humanCards[spareIndex]}
-                  width={60}
-                  selected={selectedCard === spareIndex}
-                  onPress={() => swapCards(spareIndex)}
-                  testID={`arrangement-card-${spareIndex}`}
-                />
-              </View>
-            ) : null}
+              );
+            })}
           </>
         ) : isRevealing ? (
           <View>
