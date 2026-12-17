@@ -43,9 +43,10 @@ describe('7–8 and 3–2–5 shared rules', () => {
     expect(createTrickGame('3-2-5', 42, 'medium', false, 3, 0, [4, 3, 3]).pulls).toEqual([]);
   });
 
-  it('requires either Seven as trump when trump is led', () => {
+  it('does not treat the Sevens as trumps in the 3–2–5 base game', () => {
     const state = createTrickGame('3-2-5', 4);
     const playing = trickGameReducer(state, { type: 'call-trump', suit: 'D' });
+    // Diamonds are led. The Seven of Spades is not a trump here, so the player must follow with the diamond.
     const forced = {
       ...playing,
       currentPlayer: 1,
@@ -53,17 +54,14 @@ describe('7–8 and 3–2–5 shared rules', () => {
       hands: [
         playing.hands[0]!,
         [
-          { suit: 'H' as const, rank: 7 as const },
           { suit: 'S' as const, rank: 7 as const },
+          { suit: 'D' as const, rank: 9 as const },
           { suit: 'H' as const, rank: 8 as const },
         ],
         playing.hands[2]!,
       ],
     };
-    expect(legalTrickCards(forced)).toEqual([
-      { suit: 'H', rank: 7 },
-      { suit: 'S', rank: 7 },
-    ]);
+    expect(legalTrickCards(forced, 1)).toEqual([{ suit: 'D', rank: 9 }]);
   });
 
   it('shows 15-card stacks and reveals covered cards after a completed trick', () => {
