@@ -10,6 +10,7 @@ import { GameTutorial } from '@/src/games/GameTutorial';
 import { chooseTeenPattiAction } from './bot';
 import {
   blindCost,
+  blindDoubleCost,
   createTeenPattiGame,
   legalTeenPattiActions,
   seenCost,
@@ -29,8 +30,8 @@ import { SeoStructuredData } from '@/src/seo/SeoStructuredData';
 import { createSeoMetadata } from '@/src/seo/metadata';
 
 const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
-  if (action.type === 'blind') return `Blind · ${blindCost(state.stake)} tokens`;
-  if (action.type === 'blind-double') return `Blind · double to ${seenCost(state.stake)} tokens`;
+  if (action.type === 'blind') return `Blind · ${blindCost(state.stake, state.lastWasSeen)} tokens`;
+  if (action.type === 'blind-double') return `Blind · double to ${blindDoubleCost(state.stake, state.lastWasSeen)} tokens`;
   if (action.type === 'chaal') {
     // While blind, this is the button that reveals your cards and pays the seen amount.
     const revealing = !state.players[0]?.seen;
@@ -76,6 +77,8 @@ export default function TeenPattiTable() {
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const [resumeError, setResumeError] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS);
+  // Chaal amount: false = previous stake (blind match), true = double (seeing cards).
+  const [doubled, setDoubled] = useState(false);
   const statsRecorded = useRef(false);
   const dispatch = (action: TeenPattiAction) => setState((current) => teenPattiReducer(current, action));
 
@@ -148,6 +151,10 @@ export default function TeenPattiTable() {
     };
   }, [resumeLoaded, resumeError, state.status, state.currentPlayer, state.actionCount]);
 
+  useEffect(() => {
+    setDoubled(false);
+  }, [state.actionCount, state.currentPlayer]);
+
   if (!resumeLoaded) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.felt, justifyContent: 'center', alignItems: 'center' }]}>
@@ -176,6 +183,17 @@ export default function TeenPattiTable() {
   const handHidden = !state.players[0]!.seen && !displayHand;
   const isHumanSideShow = state.status === 'side-show' && state.currentPlayer === 0;
   const isHumanTurn = state.status === 'playing' && state.currentPlayer === 0;
+  // Blind players can match the stake (blind) or double it (chaal, which reveals the hand).
+  // Seen players only have chaal, at the doubled amount.
+  const canMatch = humanActions.some((action) => action.type === 'blind');
+  const canChaal = humanActions.some((action) => action.type === 'chaal');
+  const canDouble = canMatch && humanActions.some((action) => action.type === 'blind-double');
+  const chaalRowShown = isHumanTurn && (canMatch || canChaal);
+  const chaalAmount = !canMatch
+    ? seenCost(state.stake)
+    : doubled
+      ? blindDoubleCost(state.stake, state.lastWasSeen)
+      : blindCost(state.stake, state.lastWasSeen);
   const actionLabel = (action: TeenPattiAction) => actionText(action, state);
 
   return (
@@ -280,19 +298,56 @@ export default function TeenPattiTable() {
           </View>
         )}
 
-        {isHumanTurn && (
+        {isHumanTurn && (chaalRowShown ? (
+          <>
+          <View style={styles.chaalRow}>
+            <Pressable
+              testID="teen-chaal-minus"
+              accessibilityRole="button"
+              accessibilityLabel="Use previous stake"
+              disabled={!canDouble || !doubled}
+              onPress={() => setDoubled(false)}
+              style={[styles.stepButton, { borderColor: colors.border, backgroundColor: colors.feltLight, opacity: canDouble && doubled ? 1 : 0.35 }]}
+            >
+              <Feather name="minus" size={20} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              testID="teen-chaal"
+              accessibilityRole="button"
+              onPress={() => dispatch(!canMatch ? { type: 'chaal' } : doubled ? { type: 'blind-double' } : { type: 'blind' })}
+              style={[styles.chaalButton, { backgroundColor: colors.gold, borderColor: colors.border }]}
+            >
+              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Chaal · {chaalAmount} tokens</Text>
+            </Pressable>
+            <Pressable
+              testID="teen-chaal-plus"
+              accessibilityRole="button"
+              accessibilityLabel="Double the stake"
+              disabled={!canDouble || doubled}
+              onPress={() => setDoubled(true)}
+              style={[styles.stepButton, { borderColor: colors.border, backgroundColor: colors.feltLight, opacity: canDouble && !doubled ? 1 : 0.35 }]}
+            >
+              <Feather name="plus" size={20} color={colors.foreground} />
+            </Pressable>
+          </View>
+            {canMatch && canChaal && (
+                <Pressable
+                  testID="teen-see-cards"
+                  accessibilityRole="button"
+                  onPress={() => dispatch({ type: 'chaal' })}
+                  style={[styles.seeCardsButton, { borderColor: colors.border, backgroundColor: colors.feltLight }]}
+                >
+                  <Text style={[styles.actionText, { color: colors.foreground }]}>See cards · {seenCost(state.stake)} tokens</Text>
+                </Pressable>
+              )}
+          </>
+        ) : null)}
+
+        {isHumanTurn && humanActions.some((action) => action.type === 'pack') && (
           <View style={styles.actionGrid}>
-            {humanActions.filter((action) => action.type !== 'next-round').map((action, index) => (
-              <Pressable
-                key={`${action.type}-${'target' in action ? action.target : index}`}
-                testID={`teen-action-${action.type}-${'target' in action ? action.target : index}`}
-                accessibilityRole="button"
-                onPress={() => dispatch(action)}
-                style={[styles.actionButton, { backgroundColor: action.type === 'pack' ? colors.feltLight : colors.gold, borderColor: colors.border }]}
-              >
-                <Text style={[styles.actionText, { color: action.type === 'pack' ? colors.foreground : colors.primaryForeground }]}>{actionLabel(action)}</Text>
-              </Pressable>
-            ))}
+            <Pressable testID="teen-action-pack" accessibilityRole="button" onPress={() => dispatch({ type: 'pack' })} style={[styles.actionButton, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
+              <Text style={[styles.actionText, { color: colors.foreground }]}>Pack</Text>
+            </Pressable>
           </View>
         )}
 
@@ -360,6 +415,10 @@ const styles = StyleSheet.create({
   plateValue: { fontFamily: 'Inter_700Bold', fontSize: 10, color: '#FFFFFF' },
   seatCards: { flexDirection: 'row', gap: 3, marginTop: 2 },
   seatState: { fontFamily: 'Inter_700Bold', fontSize: 8, letterSpacing: 0.7 },
+  chaalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepButton: { width: 52, height: 52, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  seeCardsButton: { minHeight: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  chaalButton: { flex: 1, minHeight: 52, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   turnDot: { position: 'absolute', top: 0, right: 10, width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
   handCard: { borderWidth: 1, borderRadius: 15, padding: 12, gap: 9 },
   handTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

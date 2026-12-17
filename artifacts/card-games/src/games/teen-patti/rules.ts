@@ -27,6 +27,8 @@ export type TeenPattiState = {
   pot: number;
   /** Amount the previous player put in. Blind matches it; seen pays double it. */
   stake: number;
+  /** True when the last move on the board was seen; it changes what a blind player pays. */
+  lastWasSeen: boolean;
   status: 'playing' | 'side-show' | 'round-complete' | 'complete';
   sideShow: { requester: number; target: number } | null;
   scores: number[];
@@ -42,6 +44,8 @@ export type TeenPattiState = {
 };
 
 const BOOT = 50;
+/** Every table seats five players: you and four bots. */
+export const PLAYER_COUNT = 5;
 /** Largest single stake a round can reach. Seen bets are capped here. */
 export const MAX_STAKE = 6000;
 /** Most tokens one player can put into a single deal. */
@@ -49,8 +53,14 @@ export const MAX_PLAYER_SPEND = 40000;
 /** Most blind plays one player can make in a deal. */
 export const MAX_BLIND_ROUNDS = 4;
 
-export function blindCost(stake: number): number {
-  return Math.min(stake, MAX_STAKE);
+/** Blind default: matches a blind board, and is half the board when the board is seen. */
+export function blindCost(stake: number, lastWasSeen = false): number {
+  return Math.min(lastWasSeen ? stake / 2 : stake, MAX_STAKE);
+}
+
+/** Blind double: twice a blind board, or the full board when the board is seen. */
+export function blindDoubleCost(stake: number, lastWasSeen = false): number {
+  return Math.min(lastWasSeen ? stake : stake * 2, MAX_STAKE);
 }
 
 export function seenCost(stake: number): number {
@@ -67,7 +77,8 @@ export function createTeenPattiGame(
   roundNumber = 1,
   scores?: number[],
 ): TeenPattiState {
-  const playerCount = Math.max(3, Math.min(6, Math.floor(opponents) + 1));
+  // Always five players: the human and four bots.
+  const playerCount = PLAYER_COUNT;
   const deck = seededShuffle(full52(), seed);
   const players = Array.from({ length: playerCount }, (_, index) => ({
     name: index === 0 ? 'You' : `Bot ${index}`,
@@ -83,6 +94,7 @@ export function createTeenPattiGame(
     currentPlayer: 0,
     pot: playerCount * BOOT,
     stake: BOOT,
+    lastWasSeen: false,
     status: 'playing',
     sideShow: null,
     scores: scores ? [...scores] : Array(playerCount).fill(0) as number[],
@@ -107,13 +119,14 @@ export function legalTeenPattiActions(state: TeenPattiState, player = state.curr
   if (!current?.active) return [];
   const active = state.players.filter((item) => item.active);
   const room = MAX_PLAYER_SPEND - current.paid;
-  const canBlind = blindCost(state.stake) <= room;
+  const canBlind = blindCost(state.stake, state.lastWasSeen) <= room;
+  const canBlindDouble = blindDoubleCost(state.stake, state.lastWasSeen) <= room;
   const canSee = seenCost(state.stake) <= room;
   const actions: TeenPattiAction[] = [];
   const blindOpen = !current.seen && current.blinds < MAX_BLIND_ROUNDS;
   if (blindOpen && canBlind) actions.push({ type: 'blind' });
   // Stay blind but double the previous stake.
-  if (blindOpen && canSee) actions.push({ type: 'blind-double' });
+  if (blindOpen && canBlindDouble) actions.push({ type: 'blind-double' });
   if (canSee) actions.push({ type: 'chaal' });
   actions.push({ type: 'pack' });
   if (active.length === 2 && seenCost(state.stake) <= room) actions.push({ type: 'show' });
@@ -216,6 +229,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       players,
       pot,
       stake: cost,
+      lastWasSeen: true,
       status: 'playing',
       sideShow: null,
       currentPlayer: nextActive(players, comparison < 0 ? target : requester),
@@ -233,15 +247,21 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
   let nextPlayer = currentIndex;
   let message = state.lastMessage;
   let stake = state.stake;
+  let lastWasSeen = state.lastWasSeen;
 
   if (action.type === 'blind' || action.type === 'blind-double' || action.type === 'chaal') {
     // Blind matches the stake. Seen (or looking at a blind hand) doubles it, and that becomes the new stake.
-    const cost = action.type === 'blind' ? blindCost(state.stake) : seenCost(state.stake);
+    const cost = action.type === 'blind'
+      ? blindCost(state.stake, state.lastWasSeen)
+      : action.type === 'blind-double'
+        ? blindDoubleCost(state.stake, state.lastWasSeen)
+        : seenCost(state.stake);
     players[currentIndex]!.seen = action.type === 'chaal' || current.seen;
     if (action.type === 'blind' || action.type === 'blind-double') players[currentIndex]!.blinds += 1;
     players[currentIndex]!.paid += cost;
     pot += cost;
     stake = cost;
+    lastWasSeen = action.type === 'chaal';
     nextPlayer = nextActive(players, currentIndex);
     message = `${current.name} played ${players[currentIndex]!.seen ? 'seen' : 'blind'}${action.type === 'blind-double' ? ' (doubled)' : ''} for ${cost} tokens.`;
   } else if (action.type === 'pack') {
@@ -262,6 +282,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       players,
       pot,
       stake: cost,
+      lastWasSeen: true,
       status: 'side-show',
       sideShow: { requester: currentIndex, target: action.target },
       currentPlayer: action.target,
@@ -269,7 +290,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
       lastMessage: `${current.name} requested a side show. Accept or decline.`,
     };
   } else if (action.type === 'show') {
-    const cost = current.seen ? seenCost(state.stake) : blindCost(state.stake);
+    const cost = current.seen ? seenCost(state.stake) : blindCost(state.stake, state.lastWasSeen);
     players[currentIndex]!.paid += cost;
     pot += cost;
     const otherIndex = players.findIndex((player, index) => index !== currentIndex && player.active);
@@ -291,7 +312,7 @@ export function teenPattiReducer(state: TeenPattiState, action: TeenPattiAction)
   }
 
   const actionCount = state.actionCount + 1;
-  const nextState = { ...state, players, pot, stake, currentPlayer: nextPlayer, actionCount, lastMessage: message };
+  const nextState = { ...state, players, pot, stake, lastWasSeen, currentPlayer: nextPlayer, actionCount, lastMessage: message };
   if (players.filter((player) => player.active).length === 1) {
     const winner = players.findIndex((player) => player.active);
     return completeRound(nextState, winner, `${players[winner]!.name} wins the pot.`, players, pot);
