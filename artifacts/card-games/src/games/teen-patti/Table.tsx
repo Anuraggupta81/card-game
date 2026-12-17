@@ -36,6 +36,19 @@ const actionText = (action: TeenPattiAction, state: TeenPattiState) => {
   return 'Next deal';
 };
 
+const AVATAR_COLORS = ['#2F6B9A', '#7A3B8C', '#2E7D4F', '#B5651D', '#8C2F39'];
+
+// Position of each player around the oval: the human sits at the bottom, opponents along the top.
+const seatPosition = (index: number, count: number): { left: string; top: string } => {
+  if (index === 0) return { left: '50%', top: '80%' };
+  const opponents = count - 1;
+  const i = index - 1;
+  if (opponents === 1) return { left: '50%', top: '4%' };
+  const left = 20 + (60 * i) / (opponents - 1);
+  const edge = i === 0 || i === opponents - 1;
+  return { left: `${left}%`, top: edge ? '30%' : '6%' };
+};
+
 export function generateMetadata() {
   return createSeoMetadata('/patti/teen-patti/table');
 }
@@ -129,8 +142,9 @@ export default function TeenPattiTable() {
     );
   }
 
-  const humanActions = legalTeenPattiActions(state, 0);
   const displayHand = state.status === 'round-complete' || state.status === 'complete';
+  const winnerIndex = state.roundScores ? state.roundScores.indexOf(Math.max(...state.roundScores)) : -1;
+  const humanActions = legalTeenPattiActions(state, 0);
   const isHumanSideShow = state.status === 'side-show' && state.currentPlayer === 0;
   const isHumanTurn = state.status === 'playing' && state.currentPlayer === 0;
   const actionLabel = (action: TeenPattiAction) => actionText(action, state);
@@ -152,41 +166,51 @@ export default function TeenPattiTable() {
           <Text style={[styles.roundLabel, { color: colors.mutedForeground }]}>{state.roundNumber}/{state.roundLimit}</Text>
         </View>
 
-        <View style={[styles.potCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
-          <View style={styles.potCopy}>
-            <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>POINTS POT</Text>
-            <Text testID="teen-patti-pot" style={[styles.potValue, { color: colors.foreground }]}>{state.pot}</Text>
+        <View style={styles.tableArea}>
+          <View style={styles.felt}>
+            <View style={styles.feltInner}>
+              <Text style={styles.potLabel}>POT</Text>
+              <Text testID="teen-patti-pot" style={styles.potValue}>{state.pot}</Text>
+              <Text style={styles.potSub}>points</Text>
+            </View>
           </View>
-          <View style={[styles.potIcon, { backgroundColor: colors.gold }]}>
-            <Feather name="target" size={18} color={colors.primaryForeground} />
-          </View>
-        </View>
-
-        <View style={styles.seats}>
           {state.players.map((player, index) => {
-            const active = player.active;
             const current = (state.status === 'playing' || state.status === 'side-show') && state.currentPlayer === index;
+            const isWinner = displayHand && index === winnerIndex;
+            const seatState = !player.active ? 'PACKED' : player.seen ? 'SEEN' : 'BLIND';
+            const position = seatPosition(index, state.players.length);
             return (
-              <View key={`${player.name}-${index}`} style={[styles.seat, { backgroundColor: colors.feltLight, borderColor: current ? colors.gold : colors.border, opacity: active ? 1 : 0.55 }]}>
-                <View style={styles.seatTop}>
-                  <View style={styles.seatNameWrap}>
-                    <Text style={[styles.seatName, { color: colors.foreground }]}>{player.name}</Text>
-                    {current && <View style={[styles.turnDot, { backgroundColor: colors.success }]} />}
+              <View
+                key={`${player.name}-${index}`}
+                testID={`teen-seat-${index}`}
+                style={[styles.seatWrap, position, { opacity: player.active ? 1 : 0.5 }]}
+              >
+                <View style={[styles.badge, { backgroundColor: isWinner ? colors.gold : 'rgba(20,8,8,0.85)' }]}>
+                  <Text style={[styles.badgeText, { color: isWinner ? colors.primaryForeground : '#F6E7C1' }]}>
+                    {isWinner ? 'WINNER' : seatState}
+                  </Text>
+                </View>
+                <View style={[styles.avatar, { borderColor: current ? colors.gold : '#F3F3F3', backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }]}>
+                  <Text style={styles.avatarText}>{player.name.charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={styles.plate}>
+                  <Text numberOfLines={1} style={styles.plateName}>{index === 0 ? 'You' : player.name}</Text>
+                  <Text style={styles.plateValue}>{state.scores[index] ?? 0} pts</Text>
+                </View>
+                {index !== 0 && (
+                  <View style={styles.seatCards}>
+                    {player.hand.map((card, cardIndex) => (
+                      <AnimatedCardTile
+                        key={`${index}-${cardIndex}`}
+                        card={card}
+                        hidden={!displayHand}
+                        small
+                        testID={`teen-card-${index}-${cardIndex}`}
+                      />
+                    ))}
                   </View>
-                  <Text style={[styles.seatState, { color: player.seen ? colors.gold : colors.mutedForeground }]}>{active ? player.seen ? 'SEEN' : 'BLIND' : 'PACKED'}</Text>
-                </View>
-                <View style={styles.miniCards}>
-                  {player.hand.map((card, cardIndex) => (
-                    <AnimatedCardTile
-                      key={`${index}-${cardIndex}`}
-                      card={card}
-                      hidden={index !== 0 && !displayHand}
-                      small
-                      testID={`teen-card-${index}-${cardIndex}`}
-                    />
-                  ))}
-                </View>
-                <Text style={[styles.paid, { color: colors.mutedForeground }]}>In pot: {player.paid} points · match {state.scores[index] ?? 0}</Text>
+                )}
+                {current && <View style={[styles.turnDot, { backgroundColor: colors.success }]} />}
               </View>
             );
           })}
@@ -281,20 +305,23 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.4 },
   title: { fontFamily: 'Inter_700Bold', fontSize: 23 },
   roundLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-  potCard: { minHeight: 77, borderRadius: 17, borderWidth: 1, padding: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  potCopy: { gap: 2 },
-  miniLabel: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1 },
-  potValue: { fontFamily: 'Inter_700Bold', fontSize: 26 },
-  potIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  seats: { gap: 8 },
-  seat: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 7 },
-  seatTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  seatNameWrap: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  seatName: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-  turnDot: { width: 6, height: 6, borderRadius: 4 },
+  tableArea: { height: 360, width: '100%', position: 'relative' },
+  felt: { position: 'absolute', left: '4%', right: '4%', top: '14%', bottom: '14%', borderRadius: 999, backgroundColor: '#9B1C22', borderWidth: 10, borderColor: '#3B1B17', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12, elevation: 6 },
+  feltInner: { alignItems: 'center', gap: 2 },
+  potLabel: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.4, color: '#F6D98B' },
+  potValue: { fontFamily: 'Inter_700Bold', fontSize: 28, color: '#FFF8ED' },
+  potSub: { fontFamily: 'Inter_400Regular', fontSize: 10, color: '#F6D98B' },
+  seatWrap: { position: 'absolute', width: 104, alignItems: 'center', transform: [{ translateX: -52 }, { translateY: -48 }], gap: 2 },
+  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, marginBottom: -4, zIndex: 2 },
+  badgeText: { fontFamily: 'Inter_700Bold', fontSize: 8, letterSpacing: 0.8 },
+  avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  avatarText: { fontFamily: 'Inter_700Bold', fontSize: 18, color: '#FFFFFF' },
+  plate: { minWidth: 92, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: 'rgba(20,8,8,0.85)', alignItems: 'center', marginTop: -6 },
+  plateName: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: '#F6D98B', maxWidth: 88 },
+  plateValue: { fontFamily: 'Inter_700Bold', fontSize: 10, color: '#FFFFFF' },
+  seatCards: { flexDirection: 'row', gap: 3, marginTop: 2 },
   seatState: { fontFamily: 'Inter_700Bold', fontSize: 8, letterSpacing: 0.7 },
-  miniCards: { flexDirection: 'row', gap: 5 },
-  paid: { fontFamily: 'Inter_400Regular', fontSize: 9 },
+  turnDot: { position: 'absolute', top: 0, right: 10, width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
   handCard: { borderWidth: 1, borderRadius: 15, padding: 12, gap: 9 },
   handTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
