@@ -53,6 +53,9 @@ export default function TrickTable() {
   // Explains why a tapped card cannot be played. Cleared on the next change of state.
   const [cardHint, setCardHint] = useState('');
   useEffect(() => { setCardHint(''); }, [state]);
+  // Trump is revealed only when the player is allowed to cut (no card of the led suit).
+  const [trumpOpen, setTrumpOpen] = useState(false);
+  useEffect(() => { setTrumpOpen(false); }, [state]);
   const statsRecorded = useRef(false);
   const dispatch = (action: TrickGameAction) => setState((current) => trickGameReducer(current, action));
 
@@ -126,9 +129,23 @@ export default function TrickTable() {
   }
 
   const isCalling = state.stage === 'call-trump' && state.currentPlayer === 0;
-  // Trump stays hidden during the deal and is shown once it has ended.
-  const trumpRevealed = state.stage === 'deal-complete' || state.stage === 'match-complete';
   const isPlaying = state.stage === 'playing' && state.currentPlayer === 0;
+  // Trump stays hidden during the deal and is shown once it has ended.
+  const trumpRevealed = trumpOpen || state.stage === 'deal-complete' || state.stage === 'match-complete';
+  const ledCard = state.trick[0]?.card;
+  const ledSuitNow = ledCard ? effectiveSuit(ledCard, state.trump, state.game === '7-8') : null;
+  const holdsLedSuit = ledSuitNow !== null && state.hands[0]!.some((card) => effectiveSuit(card, state.trump, state.game === '7-8') === ledSuitNow);
+  const canCutWithTrump = isPlaying && ledSuitNow !== null && !holdsLedSuit;
+  const onTrumpPress = () => {
+    if (canCutWithTrump) {
+      setTrumpOpen(true);
+      setCardHint('Trump revealed. You have no card of the suit led, so you may play a trump.');
+    } else if (!isPlaying || ledSuitNow === null) {
+      setCardHint('Trump is revealed only when you cannot follow the suit led.');
+    } else {
+      setCardHint(`Trump is locked. You still hold a ${suitName(ledSuitNow)} card, so you must follow suit.`);
+    }
+  };
   const legalCards = isPlaying ? legalTrickCards(state, 0) : [];
   /** Tapping a card that cannot be played now explains why. */
   const notPlayable = (card: { suit: Suit; rank: number }) => {
@@ -187,8 +204,18 @@ export default function TrickTable() {
           <Pressable accessibilityRole="button" accessibilityLabel="Help" onPress={() => router.push(`/rules/${game}` as never)} style={[styles.iconButton, { borderColor: colors.border, backgroundColor: colors.feltLight }]}>
             <Text style={[styles.iconText, { color: colors.foreground }]}>?</Text>
           </Pressable>
-          <View style={[styles.trumpPill, { backgroundColor: colors.gold }]} accessibilityLabel={trumpRevealed ? `Trump ${state.trump}` : 'Trump hidden'}>
-            <Text style={[styles.trumpSymbol, { color: colors.primaryForeground }]}>{trumpRevealed && state.trump ? suitLabel(state.trump) : '?'}</Text>
+          <View style={styles.trumpBox}>
+            <Text style={[styles.trumpLabel, { color: colors.mutedForeground }]}>TRUMP</Text>
+            <Pressable
+              testID="trick-trump"
+              accessibilityRole="button"
+              accessibilityLabel={trumpRevealed && state.trump ? `Trump ${suitName(state.trump)}` : 'Trump hidden. Tap to reveal when you cannot follow suit.'}
+              accessibilityState={{ disabled: !canCutWithTrump && !trumpRevealed }}
+              onPress={onTrumpPress}
+              style={[styles.trumpPill, { backgroundColor: canCutWithTrump || trumpRevealed ? colors.gold : colors.feltLight, opacity: canCutWithTrump || trumpRevealed ? 1 : 0.6 }]}
+            >
+              <Text style={[styles.trumpSymbol, { color: canCutWithTrump || trumpRevealed ? colors.primaryForeground : colors.foreground }]}>{trumpRevealed && state.trump ? suitLabel(state.trump) : '?'}</Text>
+            </Pressable>
           </View>
         </View>
 
@@ -349,6 +376,8 @@ const styles = StyleSheet.create({
   roundBox: { flex: 1 },
   roundLabel: { fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 2 },
   roundValue: { fontFamily: 'Inter_700Bold', fontSize: 22 },
+  trumpBox: { alignItems: 'center', gap: 2 },
+  trumpLabel: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.2 },
   trumpPill: { minWidth: 48, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   scoreboard: { flexDirection: 'row', justifyContent: 'space-around', borderRadius: 16, borderWidth: 1, paddingVertical: 10 },
   scoreSeat: { alignItems: 'center', width: 84 },
