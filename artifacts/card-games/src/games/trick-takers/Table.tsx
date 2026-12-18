@@ -7,6 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
+import { sortHand } from '@/src/core/handOrder';
 import { suitLabel, suitSymbol, type Suit } from '@/src/core/cards';
 import { chooseTrickAction } from './bot';
 import {
@@ -194,7 +195,7 @@ export default function TrickTable() {
           <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>Tricks {state.tricksTaken[player]} · Target {state.targets[player]}</Text>
         </View>
         <View style={styles.handRow}>
-          {(player === 0 ? state.hands[player]! : state.stage === 'deal-complete' || state.stage === 'match-complete' ? state.hands[player]! : []).map((card, index) => (
+          {sortHand(player === 0 ? state.hands[player]! : state.stage === 'deal-complete' || state.stage === 'match-complete' ? state.hands[player]! : []).map((card, index) => (
             <AnimatedCardTile
               key={`${card.suit}${card.rank}`}
               card={card}

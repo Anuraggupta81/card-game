@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { suitLabel, suitSymbol, type Card } from '@/src/core/cards';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
+import { sortHand } from '@/src/core/handOrder';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
 import {
@@ -297,7 +298,7 @@ export default function DehlaPakadTable() {
               </Text>
             </View>
             <View style={styles.handRow}>
-              {state.hands[0]!.map((card, index) => (
+              {sortHand(state.hands[0]!).map((card, index) => (
                 <AnimatedCardTile
                   key={`${card.suit}${card.rank}`}
                   card={card}

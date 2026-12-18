@@ -8,6 +8,7 @@ import { suitSymbol, type Card, type Suit } from '@/src/core/cards';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
+import { sortHand, twentyNineRank } from '@/src/core/handOrder';
 import {
   clearGameResume,
   loadGameResume,
@@ -378,7 +379,7 @@ export default function TwentyNineTable() {
               )}
             </View>
             <View style={styles.handRow}>
-              {state.hands[0]!.map((card, index) => (
+              {sortHand(state.hands[0]!, twentyNineRank(state.trump)).map((card, index) => (
                 <AnimatedCardTile
                   key={`${card.suit}${card.rank}`}
                   card={card}
