@@ -66,7 +66,8 @@ export default function TrickTable() {
   useEffect(() => { setCardHint(''); }, [state]);
   // Trump is revealed only when the player is allowed to cut (no card of the led suit).
   const [trumpOpen, setTrumpOpen] = useState(false);
-  useEffect(() => { setTrumpOpen(false); }, [state]);
+  // Once revealed, trump stays open for the rest of the deal. It closes when the next deal starts.
+  useEffect(() => { setTrumpOpen(false); }, [state.roundNumber]);
   const statsRecorded = useRef(false);
   const dispatch = (action: TrickGameAction) => setState((current) => trickGameReducer(current, action));
 
