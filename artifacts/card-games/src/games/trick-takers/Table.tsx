@@ -11,6 +11,7 @@ import { suitSymbol, type Suit } from '@/src/core/cards';
 import { chooseTrickAction } from './bot';
 import {
   createTrickGame,
+  effectiveSuit,
   legalTrickCards,
   trickGameReducer,
   type TrickGameAction,
@@ -49,6 +50,9 @@ export default function TrickTable() {
   ));
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const [resumeError, setResumeError] = useState(false);
+  // Explains why a tapped card cannot be played. Cleared on the next change of state.
+  const [cardHint, setCardHint] = useState('');
+  useEffect(() => { setCardHint(''); }, [state]);
   const statsRecorded = useRef(false);
   const dispatch = (action: TrickGameAction) => setState((current) => trickGameReducer(current, action));
 
@@ -146,7 +150,11 @@ export default function TrickTable() {
                       key={`hand-${card.suit}${card.rank}`}
                       card={card}
                       small
-                      onPress={isPlaying && isLegal(card) ? () => dispatch({ type: 'play-card', card }) : undefined}
+                      onPress={isPlaying && isLegal(card)
+                        ? () => dispatch({ type: 'play-card', card })
+                        : isPlaying && state.trick.length > 0 && !isLegal(card)
+                          ? () => setCardHint(`You must follow ${suitName(effectiveSuit(state.trick[0]!.card, state.trump, state.game === '7-8'))}. Play a card of that suit, or a trump if you have none.`)
+                          : undefined}
                       testID={`trick-hand-${player}-${index}`}
                     />
                   ))
@@ -161,13 +169,18 @@ export default function TrickTable() {
                   const isTop = displayIndex === 0;
                   const canPlay = player === 0 && isPlaying && isTop && stack.revealedTop && isLegal(card);
                   const mine = player === 0;
+                  const covered = mine && !isTop;
                   return (
-                    <View key={`${card.suit}${card.rank}`} style={[styles.stackCard, !isTop && mine && styles.coveredCard]}>
+                    <View key={`${card.suit}${card.rank}`} style={[styles.stackCard, covered && styles.coveredCard]}>
                       <AnimatedCardTile
                         card={card}
                         hidden={!showFaces}
                         small
-                        onPress={canPlay ? () => dispatch({ type: 'play-card', card, stackIndex }) : undefined}
+                        onPress={canPlay
+                          ? () => dispatch({ type: 'play-card', card, stackIndex })
+                          : covered
+                            ? () => setCardHint('Locked: this card is under another card. Play the top card of its stack first.')
+                            : undefined}
                         testID={`trick-stack-${player}-${stackIndex}-${displayIndex}`}
                       />
                     </View>
@@ -250,6 +263,9 @@ export default function TrickTable() {
           })}
         </View>
 
+        {cardHint !== '' && (
+          <Text testID="trick-card-hint" accessibilityLiveRegion="polite" style={[styles.cardHint, { color: colors.gold, borderColor: colors.gold }]}>{cardHint}</Text>
+        )}
         <Text style={[styles.hintLine, { color: colors.mutedForeground }]} accessibilityLiveRegion="polite">
           {state.stage === 'call-trump' ? 'Trump call' : state.stage === 'playing' ? `Trick ${state.tricksCompleted + 1} of ${game === '7-8' ? 15 : 10}` : state.stage === 'deal-complete' ? 'Deal summary' : 'Match complete'} · {state.lastMessage}
         </Text>
@@ -414,7 +430,8 @@ const styles = StyleSheet.create({
   stackColumn: { width: 39, height: 84, position: 'relative' },
   stackPair: { flexDirection: 'row', gap: 3 },
   stackCard: {},
-  coveredCard: { opacity: 0.75 },
+  coveredCard: { opacity: 0.6 },
+  cardHint: { textAlign: 'center', fontFamily: 'Inter_600SemiBold', fontSize: 12, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
   handRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5 },
   pullNote: { borderWidth: 1, borderRadius: 11, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
   pullText: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 9, lineHeight: 13 },
