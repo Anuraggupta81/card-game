@@ -112,7 +112,7 @@ function CardFace({
       </View>
     );
   }
-  const color = isRed(card.suit) ? colors.redSuit : '#1A1A1A';
+  const color = isRed(card.suit) ? '#D32F2F' : '#1A1A1A';
   return (
     <View
       style={[

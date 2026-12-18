@@ -23,8 +23,8 @@ export function CardTile({
     ? <FeatherBack colors={colors} small={small} />
     : (
       <>
-        <Text style={[small ? styles.cornerSmall : styles.corner, { color: isRed(card.suit) ? colors.redSuit : '#1A1A1A' }]}>{rankLabel(card.rank)}</Text>
-        <Text style={[small ? styles.suitSmall : styles.suit, { color: isRed(card.suit) ? colors.redSuit : '#1A1A1A' }]}>{suitSymbol(card.suit)}</Text>
+        <Text style={[small ? styles.cornerSmall : styles.corner, { color: isRed(card.suit) ? '#D32F2F' : '#1A1A1A' }]}>{rankLabel(card.rank)}</Text>
+        <Text style={[small ? styles.suitSmall : styles.suit, { color: isRed(card.suit) ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(card.suit)}</Text>
       </>
     );
   const style = [
