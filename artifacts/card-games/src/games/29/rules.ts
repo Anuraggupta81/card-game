@@ -169,7 +169,7 @@ export function createTwentyNineGame(
     options.teamScores ?? [0, 0],
     options.dealNumber ?? 1,
     options.doubleRedoubleEnabled ?? false,
-    options.lastTrickPointEnabled ?? false,
+    options.lastTrickPointEnabled ?? true,
   );
 }
 
@@ -289,7 +289,8 @@ function completeTrick(state: TwentyNineState, trick: PlayedCard[], revealed: bo
   if (revealed) teamWonAfterReveal[team] = true;
   const tricksCompleted = state.tricksCompleted + 1;
   const lastTrickWinner = tricksCompleted === 8 ? winner : state.lastTrickWinner;
-  if (tricksCompleted === 8 && state.lastTrickPointEnabled) teamCardPoints[team] += 1;
+  // The team that wins the last trick gets one extra point, so the card points total 29.
+  if (tricksCompleted === 8) teamCardPoints[team] += 1;
   const completed = {
     ...state,
     stage: 'playing' as const,

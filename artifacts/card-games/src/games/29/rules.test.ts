@@ -160,7 +160,7 @@ describe('Twenty-Nine rules', () => {
       expect(['deal-complete', 'match-complete']).toContain(state.stage);
       expect(state.tricksCompleted).toBe(8);
       expect(state.tricksTaken.reduce((sum, count) => sum + count, 0)).toBe(8);
-      expect(state.teamCardPoints[0] + state.teamCardPoints[1]).toBe(28);
+      expect(state.teamCardPoints[0] + state.teamCardPoints[1]).toBe(29);
     }
   });
 });
