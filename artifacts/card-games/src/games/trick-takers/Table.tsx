@@ -50,6 +50,17 @@ export default function TrickTable() {
   ));
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const [resumeError, setResumeError] = useState(false);
+  // A finished trick stays on the table for 2 seconds before the next turn starts.
+  const [heldTrick, setHeldTrick] = useState<TrickGameState['trick'] | null>(null);
+  const seenTricks = useRef(0);
+  useEffect(() => {
+    if (state.tricksCompleted === seenTricks.current) return;
+    seenTricks.current = state.tricksCompleted;
+    if (!state.lastTrick || state.lastTrick.length === 0) return;
+    setHeldTrick(state.lastTrick);
+    const timer = setTimeout(() => setHeldTrick(null), 2000);
+    return () => clearTimeout(timer);
+  }, [state.tricksCompleted, state.lastTrick]);
   // Explains why a tapped card cannot be played. Cleared on the next change of state.
   const [cardHint, setCardHint] = useState('');
   useEffect(() => { setCardHint(''); }, [state]);
@@ -100,12 +111,13 @@ export default function TrickTable() {
   useEffect(() => {
     if (!resumeLoaded || resumeError) return;
     if ((state.stage !== 'call-trump' && state.stage !== 'playing') || state.currentPlayer === 0) return;
+    if (heldTrick !== null) return;
     const timer = setTimeout(() => {
       const action = chooseTrickAction(state);
       if (action) dispatch(action);
     }, 650);
     return () => clearTimeout(timer);
-  }, [resumeLoaded, resumeError, state]);
+  }, [resumeLoaded, resumeError, state, heldTrick]);
 
   if (!resumeLoaded) {
     return (
@@ -129,7 +141,8 @@ export default function TrickTable() {
   }
 
   const isCalling = state.stage === 'call-trump' && state.currentPlayer === 0;
-  const isPlaying = state.stage === 'playing' && state.currentPlayer === 0;
+  const shownTrick = heldTrick ?? state.trick;
+  const isPlaying = state.stage === 'playing' && state.currentPlayer === 0 && heldTrick === null;
   // Trump stays hidden during the deal and is shown once it has ended.
   const trumpRevealed = trumpOpen || state.stage === 'deal-complete' || state.stage === 'match-complete';
   const ledCard = state.trick[0]?.card;
@@ -223,9 +236,9 @@ export default function TrickTable() {
           <View style={[styles.felt, { backgroundColor: colors.feltLight, borderColor: '#3B1B17' }]}>
             <Text style={[styles.feltLabel, { color: colors.gold }]}>{state.stage === 'playing' ? `Trick ${state.tricksCompleted + 1}` : 'Cards played'}</Text>
             <View style={styles.centreCards}>
-              {state.trick.length === 0 ? (
+              {shownTrick.length === 0 ? (
                 <Text style={[styles.feltHint, { color: colors.mutedForeground }]}>Cards played appear here</Text>
-              ) : state.trick.map((play, index) => (
+              ) : shownTrick.map((play, index) => (
                 <View key={`${play.player}-${index}`} style={styles.playedCard}>
                   <AnimatedCardTile card={play.card} small delay={index * 25} />
                   <Text style={[styles.playedBy, { color: colors.mutedForeground }]}>{play.player === 0 ? 'You' : `Bot ${play.player}`}</Text>
