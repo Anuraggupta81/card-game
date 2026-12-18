@@ -7,7 +7,7 @@ import { evaluateTeenPatti } from '../../core/teenpatti';
  * - 4 players, 4 cards each. The rest of the 52-card deck is the stock.
  * - The mat is 5 rows by 8 columns. On your turn, play one card from your hand to an empty cell.
  * - Any 3 neighbouring cells in a row or a column that form a Teen Patti hand score that hand:
- *   trio 100, pure run 60, run 40, colour 20, pair 10. Scored cells are cleared.
+ *   trio 100, pure run 60, run 40, colour 20, pair 10. Scored cards stay on the mat.
  * - After playing, you draw from the stock to keep 4 cards. Play goes round the table.
  * - The game ends when no cards remain in hands or the stock. The highest score wins.
  */
@@ -121,8 +121,8 @@ export function chataiReducer(state: ChataiState, action: ChataiAction): ChataiS
   const hands = state.hands.map((hand) => [...hand]);
   hands[action.player]!.splice(action.cardIndex, 1);
 
-  const { cells, points, label } = scoreGroups(board, action.row, action.col);
-  for (const [r, c] of cells) board[r]![c] = null;
+  // Scoring awards points but leaves every card on the mat, so the board only changes when a card is played.
+  const { points, label } = scoreGroups(board, action.row, action.col);
   const scores = [...state.scores];
   scores[action.player]! += points;
 

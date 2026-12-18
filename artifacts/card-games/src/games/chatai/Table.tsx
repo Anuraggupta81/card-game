@@ -70,7 +70,7 @@ export default function ChataiTable() {
   const stateRef = useRef(state);
   stateRef.current = state;
   // One ref per mat cell, so a dropped card can be matched to the cell under it.
-  const cellRefs = useRef<(View | null)[]>([]);
+  const cellRefs = useRef<({ measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null)[]>([]);
 
   const dropOnCell = async (x: number, y: number, cardIndex: number) => {
     const current = stateRef.current;
@@ -147,7 +147,7 @@ export default function ChataiTable() {
                   return (
                     <View
                       key={col}
-                      ref={(element) => { cellRefs.current[row * COLS + col] = element as unknown as View | null; }}
+                      ref={(element) => { cellRefs.current[row * COLS + col] = element as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }}
                       testID={`chatai-cell-${row}-${col}`}
                       accessibilityLabel={card ? `${rankLabel(card.rank)} of ${suitLabel(card.suit)}` : 'Empty cell'}
                       style={[styles.cell, { borderColor: colors.border, backgroundColor: '#1D4D39' }, isHumanTurn && !card && styles.cellReady]}
@@ -177,6 +177,7 @@ export default function ChataiTable() {
             key={`${card.suit}${card.rank}-${index}`}
             card={card}
             index={index}
+            selected={false}
             onTap={() => undefined}
             onDrop={(x, y, i) => void dropOnCell(x, y, i)}
             testID={`chatai-hand-${index}`}
