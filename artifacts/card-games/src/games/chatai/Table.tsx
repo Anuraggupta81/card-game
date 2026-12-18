@@ -115,7 +115,7 @@ export default function ChataiTable() {
                       onPress={() => playCell(row, col)}
                       style={[styles.cell, { borderColor: colors.border, backgroundColor: '#1D4D39' }, isHumanTurn && selected !== null && !card && styles.cellReady]}
                     >
-                      {card ? <PlayingCard card={card} width={36} /> : null}
+                      {card ? <PlayingCard card={card} width={30} /> : null}
                     </Pressable>
                   );
                 })}
@@ -181,9 +181,9 @@ const styles = StyleSheet.create({
   seatName: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   seatScore: { fontFamily: 'Inter_700Bold', fontSize: 11 },
   seatMeta: { fontFamily: 'Inter_400Regular', fontSize: 10 },
-  mat: { borderWidth: 6, borderRadius: 12, padding: 6, gap: 4 },
-  matRow: { flexDirection: 'row', gap: 4 },
-  cell: { width: 50, height: 66, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  mat: { borderWidth: 6, borderRadius: 12, padding: 6, gap: 3 },
+  matRow: { flexDirection: 'row', gap: 3 },
+  cell: { width: 46, height: 56, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   cellReady: { borderColor: '#F5A623', borderWidth: 2 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 6, padding: 3, justifyContent: 'space-between', borderWidth: 1, borderColor: '#D8D8D8' },
   cardSelected: { borderColor: '#F5A623', borderWidth: 3 },
