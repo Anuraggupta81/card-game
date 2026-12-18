@@ -115,6 +115,13 @@ export function scoreTrickDeal(
   tricksTaken: readonly number[],
   targets: readonly number[],
 ): { scores: number[]; winner: number | null } {
+  if (game === '3-2-5') {
+    // Pagat: one point per trick taken. Quotas only decide pulling. The most tricks wins the deal.
+    const scores = [...tricksTaken];
+    const top = Math.max(...scores);
+    const leaders = scores.flatMap((score, player) => (score === top ? [player] : []));
+    return { scores, winner: leaders.length === 1 ? leaders[0]! : null };
+  }
   const scores = tricksTaken.map((tricks, player) => tricks - targets[player]!);
   if (scores.every((score) => score === 0)) return { scores, winner: null };
   const winner = game === '7-8'
