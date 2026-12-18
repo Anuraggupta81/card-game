@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
@@ -38,11 +38,55 @@ function PlayingCard({ card, selected, onPress, width = 44, testID }: { card: Ca
   );
 }
 
+function HandCard({ card, selected, index, onTap, onDrop, testID }: { card: Card; selected: boolean; index: number; onTap: () => void; onDrop: (x: number, y: number, index: number) => void; testID: string }) {
+  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const responder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 7,
+      onPanResponderMove: (_e, g) => pan.setValue({ x: g.dx, y: g.dy }),
+      onPanResponderRelease: (_e, g) => {
+        if (Math.abs(g.dx) + Math.abs(g.dy) <= 7) {
+          onTap();
+        } else {
+          onDrop(g.moveX, g.moveY, index);
+        }
+        pan.setValue({ x: 0, y: 0 });
+      },
+      onPanResponderTerminate: () => pan.setValue({ x: 0, y: 0 }),
+    }),
+  ).current;
+  return (
+    <Animated.View {...responder.panHandlers} style={{ transform: pan.getTranslateTransform(), zIndex: selected ? 2 : 1 }}>
+      <PlayingCard card={card} selected={selected} onPress={onTap} testID={testID} />
+    </Animated.View>
+  );
+}
+
 export default function ChataiTable() {
   const colors = useColors();
   const router = useRouter();
   const [state, setState] = useState<ChataiState>(() => createChataiGame(Date.now()));
-  const [selected, setSelected] = useState<number | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // One ref per mat cell, so a dropped card can be matched to the cell under it.
+  const cellRefs = useRef<(View | null)[]>([]);
+
+  const dropOnCell = async (x: number, y: number, cardIndex: number) => {
+    const current = stateRef.current;
+    if (current.status !== 'playing' || current.currentPlayer !== 0) return;
+    const rects = await Promise.all(Array.from({ length: ROWS * COLS }, (_, i) => new Promise<{ x: number; y: number; w: number; h: number } | null>((resolve) => {
+      const ref = cellRefs.current[i];
+      if (!ref) return resolve(null);
+      ref.measureInWindow((left: number, top: number, w: number, h: number) => resolve({ x: left, y: top, w, h }));
+    })));
+    const hit = rects.findIndex((r) => r !== null && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    if (hit < 0) return;
+    const row = Math.floor(hit / COLS);
+    const col = hit % COLS;
+    if (current.board[row]![col] !== null) return;
+    setState((latest) => chataiReducer(latest, { type: 'play', player: 0, cardIndex, row, col }));
+  };
 
   // Bots play after a short pause so each move can be followed.
   useEffect(() => {
@@ -62,14 +106,8 @@ export default function ChataiTable() {
   }, [state.lastScore]);
 
   const isHumanTurn = state.status === 'playing' && state.currentPlayer === 0;
-  const playCell = (row: number, col: number) => {
-    if (!isHumanTurn || selected === null || state.board[row]![col] !== null) return;
-    setState((current) => chataiReducer(current, { type: 'play', player: 0, cardIndex: selected, row, col }));
-    setSelected(null);
-  };
   const newGame = () => {
     setState(createChataiGame(Date.now()));
-    setSelected(null);
   };
 
   const seat = (player: number) => (
@@ -107,16 +145,15 @@ export default function ChataiTable() {
                 {Array.from({ length: COLS }).map((__, col) => {
                   const card = state.board[row]![col];
                   return (
-                    <Pressable
+                    <View
                       key={col}
+                      ref={(element) => { cellRefs.current[row * COLS + col] = element as unknown as View | null; }}
                       testID={`chatai-cell-${row}-${col}`}
-                      accessibilityRole="button"
                       accessibilityLabel={card ? `${rankLabel(card.rank)} of ${suitLabel(card.suit)}` : 'Empty cell'}
-                      onPress={() => playCell(row, col)}
-                      style={[styles.cell, { borderColor: colors.border, backgroundColor: '#1D4D39' }, isHumanTurn && selected !== null && !card && styles.cellReady]}
+                      style={[styles.cell, { borderColor: colors.border, backgroundColor: '#1D4D39' }, isHumanTurn && !card && styles.cellReady]}
                     >
                       {card ? <PlayingCard card={card} width={30} /> : null}
-                    </Pressable>
+                    </View>
                   );
                 })}
               </View>
@@ -136,16 +173,17 @@ export default function ChataiTable() {
 
       <View style={styles.handRow}>
         {state.hands[0]!.map((card, index) => (
-          <PlayingCard
+          <HandCard
             key={`${card.suit}${card.rank}-${index}`}
             card={card}
-            selected={selected === index}
-            onPress={isHumanTurn ? () => setSelected(selected === index ? null : index) : undefined}
+            index={index}
+            onTap={() => undefined}
+            onDrop={(x, y, i) => void dropOnCell(x, y, i)}
             testID={`chatai-hand-${index}`}
           />
         ))}
       </View>
-      <Text style={[styles.hint, { color: colors.mutedForeground }]}>{isHumanTurn ? (selected === null ? 'Tap a card, then an empty cell.' : 'Now tap an empty cell on the mat.') : ''}</Text>
+      <Text style={[styles.hint, { color: colors.mutedForeground }]}>{isHumanTurn ? 'Drag a card from your hand and drop it on an empty cell.' : ''}</Text>
 
       {state.status === 'over' && (
         <View style={styles.overlay}>
