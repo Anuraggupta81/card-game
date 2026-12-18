@@ -92,7 +92,7 @@ export default function ChataiTable() {
 
   // Bots play after a short pause so each move can be followed.
   useEffect(() => {
-    if (state.status !== 'playing' || state.currentPlayer === 0) return;
+    if (state.status !== 'playing' || state.currentPlayer === 0 || state.pendingAdvance) return;
     const timer = setTimeout(() => {
       const action = chooseChataiAction(state);
       if (action) setState((current) => chataiReducer(current, action));
@@ -103,7 +103,7 @@ export default function ChataiTable() {
   // Each turn has 30 seconds. If you have not moved by then, the game plays the best move for you.
   const [seconds, setSeconds] = useState(TURN_SECONDS);
   useEffect(() => {
-    if (state.status !== 'playing' || state.currentPlayer !== 0) return;
+    if (state.status !== 'playing' || state.currentPlayer !== 0 || state.pendingAdvance) return;
     setSeconds(TURN_SECONDS);
     const tick = setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
     const timeout = setTimeout(() => {
@@ -116,6 +116,13 @@ export default function ChataiTable() {
       clearTimeout(timeout);
     };
   }, [state.status, state.currentPlayer, state.actionCount]);
+
+  // After a move, show its points for two seconds, then pass the turn.
+  useEffect(() => {
+    if (!state.pendingAdvance) return;
+    const timer = setTimeout(() => setState((latest) => chataiReducer(latest, { type: 'advance' })), 2000);
+    return () => clearTimeout(timer);
+  }, [state.pendingAdvance, state.actionCount]);
 
   // Clear the score banner after a moment.
   useEffect(() => {

@@ -52,7 +52,11 @@ describe('CHATAI rules', () => {
 
   it('passes the turn clockwise and refills the hand from the stock', () => {
     const state = createChataiGame(3);
-    const next = chataiReducer(state, { type: 'play', player: 0, cardIndex: 0, row: 0, col: 0 });
+    const played = chataiReducer(state, { type: 'play', player: 0, cardIndex: 0, row: 0, col: 0 });
+    // The points show first: the same player is still in turn until the pause ends.
+    expect(played.currentPlayer).toBe(0);
+    expect(played.pendingAdvance).toBe(true);
+    const next = chataiReducer(played, { type: 'advance' });
     expect(next.currentPlayer).toBe(1);
     expect(next.hands[0]).toHaveLength(4);
     expect(next.stock).toHaveLength(state.stock.length - 1);

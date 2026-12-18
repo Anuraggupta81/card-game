@@ -1,9 +1,10 @@
-import { legalChataiActions, type ChataiAction, type ChataiState } from './rules';
-import { scoreGroups } from './rules';
+import { legalChataiActions, scoreGroups, type ChataiAction, type ChataiState } from './rules';
+
+type PlayAction = Extract<ChataiAction, { type: 'play' }>;
 
 /** Plays the legal move that scores most; with no score available, plays a central cell. */
-export function chooseChataiAction(state: ChataiState): ChataiAction | null {
-  const actions = legalChataiActions(state);
+export function chooseChataiAction(state: ChataiState): PlayAction | null {
+  const actions = legalChataiActions(state) as PlayAction[];
   if (actions.length === 0) return null;
   let best = actions[0]!;
   let bestScore = -1;
