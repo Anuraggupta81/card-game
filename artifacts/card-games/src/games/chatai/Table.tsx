@@ -16,6 +16,8 @@ const PLAYER_IMAGES = [
   require('../../../assets/images/avatars/avatar-4.png'),
 ];
 const NAMES = ['You', 'Amber', 'Guest7013', 'Maverick'];
+/** Seconds each player has for a turn before the best move is played for them. */
+const TURN_SECONDS = 30;
 
 export function generateMetadata() {
   return createSeoMetadata('/chatai/table');
@@ -98,6 +100,23 @@ export default function ChataiTable() {
     return () => clearTimeout(timer);
   }, [state]);
 
+  // Each turn has 30 seconds. If you have not moved by then, the game plays the best move for you.
+  const [seconds, setSeconds] = useState(TURN_SECONDS);
+  useEffect(() => {
+    if (state.status !== 'playing' || state.currentPlayer !== 0) return;
+    setSeconds(TURN_SECONDS);
+    const tick = setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000);
+    const timeout = setTimeout(() => {
+      const current = stateRef.current;
+      const action = chooseChataiAction(current);
+      if (action) setState((latest) => chataiReducer(latest, action));
+    }, TURN_SECONDS * 1000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timeout);
+    };
+  }, [state.status, state.currentPlayer, state.actionCount]);
+
   // Clear the score banner after a moment.
   useEffect(() => {
     if (!state.lastScore) return;
@@ -131,7 +150,7 @@ export default function ChataiTable() {
           <Text style={[styles.title, { color: colors.foreground }]}>Stock {state.stock.length}</Text>
         </View>
         <View style={[styles.turnPill, { backgroundColor: colors.gold }]}>
-          <Text style={[styles.turnText, { color: colors.primaryForeground }]}>{state.status === 'over' ? 'Game over' : isHumanTurn ? 'Your turn' : `${NAMES[state.currentPlayer]}'s turn`}</Text>
+          <Text style={[styles.turnText, { color: colors.primaryForeground }]}>{state.status === 'over' ? 'Game over' : isHumanTurn ? `Your turn · ${seconds}s` : `${NAMES[state.currentPlayer]}'s turn`}</Text>
         </View>
       </View>
 
