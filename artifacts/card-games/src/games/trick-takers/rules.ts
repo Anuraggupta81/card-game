@@ -239,13 +239,7 @@ export function createTrickGame(
 
 export function legalTrickCards(state: TrickGameState, player = state.currentPlayer): Card[] {
   if (state.stage !== 'playing' || player !== state.currentPlayer) return [];
-  // 7-8: every card the player holds, in hand or in a stack, is playable. 3-2-5: the hand.
-  const options = state.game === '7-8'
-    ? [
-        ...state.hands[player]!,
-        ...state.stacks[player]!.flatMap((stack) => stack.cards),
-      ]
-    : state.hands[player]!;
+  const options = state.hands[player]!;
   const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, state.game === '7-8') : null;
   return legalPlays(options, ledSuit, (card) => effectiveSuit(card, state.trump, state.game === '7-8'));
 }
@@ -290,18 +284,6 @@ function playCard(state: TrickGameState, action: Extract<TrickGameAction, { type
     voidSuits[player]!.push(ledSuit);
   }
 
-  if (state.game === '7-8' && action.stackIndex !== undefined) {
-    // Any card in a stack can be played; the rest of the stack stays as it is.
-    const stackIndex = action.stackIndex;
-    const stack = state.stacks[player]?.[stackIndex];
-    const cardIndex = stack ? stack.cards.findIndex((item) => sameCard(item, action.card)) : -1;
-    if (!stack || cardIndex < 0) return state;
-    const stacks = state.stacks.map((playerStacks) => playerStacks.map((item) => ({ ...item, cards: [...item.cards] })));
-    const playedStack = stacks[player]![stackIndex]!;
-    playedStack.cards.splice(cardIndex, 1);
-    return completeOrContinue(state, { ...state, stacks, trick, playedCards, voidSuits }, player);
-  }
-
   const handIndex = state.hands[player]!.findIndex((card) => sameCard(card, action.card));
   if (handIndex < 0) return state;
   const hands = state.hands.map((hand) => [...hand]);
@@ -330,15 +312,8 @@ function completeOrContinue(state: TrickGameState, next: TrickGameState, lastPla
   tricksTaken[winner] += 1;
   const tricksCompleted = next.tricksCompleted + 1;
   const totalTricks = state.game === '7-8' ? 15 : 10;
-  const stacks = state.game === '7-8'
-    ? next.stacks.map((playerStacks) => playerStacks.map((stack) => ({
-        ...stack,
-        revealedTop: stack.cards.length > 0,
-      })))
-    : next.stacks;
   const completed = {
     ...next,
-    stacks,
     trick: [],
     lastTrick: next.trick,
     trickLeader: winner,
@@ -367,18 +342,19 @@ export function trickGameReducer(state: TrickGameState, action: TrickGameAction)
   }
   if (action.type === 'call-trump' && state.stage === 'call-trump' && state.currentPlayer === state.caller) {
     if (!SUITS.includes(action.suit)) return state;
-    const stacks = state.game === '7-8'
-      ? state.hands.map((_, player) => stacksFromTen(state.undealt.slice(player * 10, player * 10 + 10)))
-      : state.stacks;
-    // 7-8 keeps each player's five hand cards; 3-2-5 adds the next cards to the hand.
+    // Every card sits in one hand: 3-2-5 deals 10 cards, 7-8 deals 15. There are no stacks.
     const hands = state.game === '3-2-5'
       ? state.hands.map((hand, player) => [
           ...hand,
           ...state.undealt.slice(player * 5, player * 5 + 5),
         ])
       : state.game === '7-8'
-        ? state.hands.map((hand) => [...hand])
+        ? state.hands.map((hand, player) => [
+            ...hand,
+            ...state.undealt.slice(player * 10, player * 10 + 10),
+          ])
         : state.hands.map(() => []);
+    const stacks = state.stacks.map(() => []);
     // The caller leads the first trick in 7-8 (non-dealer), and in 3-2-5.
     const startPlayer = state.caller;
     return {
@@ -390,7 +366,8 @@ export function trickGameReducer(state: TrickGameState, action: TrickGameAction)
       undealt: [],
       currentPlayer: startPlayer,
       trickLeader: startPlayer,
-      lastMessage: `Trump is ${action.suit}. Player ${startPlayer + 1} leads.`,
+      // The trump suit stays hidden until the deal ends.
+      lastMessage: `Player ${startPlayer + 1} leads.`,
     };
   }
   if (action.type === 'play-card' && state.stage === 'playing') return playCard(state, action);

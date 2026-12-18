@@ -126,6 +126,8 @@ export default function TrickTable() {
   }
 
   const isCalling = state.stage === 'call-trump' && state.currentPlayer === 0;
+  // Trump stays hidden during the deal and is shown once it has ended.
+  const trumpRevealed = state.stage === 'deal-complete' || state.stage === 'match-complete';
   const isPlaying = state.stage === 'playing' && state.currentPlayer === 0;
   const legalCards = isPlaying ? legalTrickCards(state, 0) : [];
   /** Tapping a card that cannot be played now explains why. */
@@ -150,62 +152,20 @@ export default function TrickTable() {
           <Text style={[styles.rowName, { color: colors.foreground }]}>{player === 0 ? 'You' : `Bot ${player}`}{state.dealer === player ? '  · Dealer' : ''}</Text>
           <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>Tricks {state.tricksTaken[player]} · Target {state.targets[player]}</Text>
         </View>
-        {state.game === '7-8' ? (
-          <>
-            <View style={styles.handRow}>
-              {player === 0
-                ? state.hands[0]!.map((card, index) => (
-                    <AnimatedCardTile
-                      key={`hand-${card.suit}${card.rank}`}
-                      card={card}
-                      small
-                      onPress={isPlaying && isLegal(card) ? () => dispatch({ type: 'play-card', card }) : notPlayable(card)}
-                      testID={`trick-hand-${player}-${index}`}
-                    />
-                  ))
-                : Array.from({ length: state.hands[player]!.length }, (_, index) => <AnimatedCardTile key={`back-${index}`} hidden small />)}
-            </View>
-          <View style={styles.tableStacks}>
-            {state.stacks[player]!.map((stack, stackIndex) => (
-              <View key={stackIndex} style={styles.stackPair}>
-                {/* Both cards of a stack sit side by side. Only the top card can be played. */}
-                {stack.cards.map((card, index) => {
-                  const displayIndex = stack.cards.length - 1 - index;
-                  const isTop = displayIndex === 0;
-                  // Every card is playable in 7-8, so covered cards can be played too.
-                  const canPlay = player === 0 && isPlaying && isLegal(card);
-                  return (
-                    <View key={`${card.suit}${card.rank}`} style={styles.stackCard}>
-                      <AnimatedCardTile
-                        card={card}
-                        hidden={!showFaces}
-                        small
-                        onPress={canPlay ? () => dispatch({ type: 'play-card', card, stackIndex }) : notPlayable(card)}
-                        testID={`trick-stack-${player}-${stackIndex}-${displayIndex}`}
-                      />
-                    </View>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-          </>
-        ) : (
-          <View style={styles.handRow}>
-            {(player === 0 ? state.hands[player]! : state.stage === 'deal-complete' || state.stage === 'match-complete' ? state.hands[player]! : []).map((card, index) => (
-              <AnimatedCardTile
-                key={`${card.suit}${card.rank}`}
-                card={card}
-                hidden={player !== 0 && state.stage !== 'deal-complete' && state.stage !== 'match-complete'}
-                small
-                onPress={player === 0 && isPlaying && isLegal(card) ? () => dispatch({ type: 'play-card', card }) : undefined}
-                testID={`trick-hand-${player}-${index}`}
-              />
-            ))}
-            {player !== 0 && state.stage !== 'deal-complete' && state.stage !== 'match-complete' &&
-              Array.from({ length: state.hands[player]!.length }, (_, index) => <AnimatedCardTile key={index} hidden small delay={index * 15} />)}
-          </View>
-        )}
+        <View style={styles.handRow}>
+          {(player === 0 ? state.hands[player]! : state.stage === 'deal-complete' || state.stage === 'match-complete' ? state.hands[player]! : []).map((card, index) => (
+            <AnimatedCardTile
+              key={`${card.suit}${card.rank}`}
+              card={card}
+              hidden={player !== 0 && state.stage !== 'deal-complete' && state.stage !== 'match-complete'}
+              small
+              onPress={player === 0 && isPlaying && isLegal(card) ? () => dispatch({ type: 'play-card', card }) : undefined}
+              testID={`trick-hand-${player}-${index}`}
+            />
+          ))}
+          {player !== 0 && state.stage !== 'deal-complete' && state.stage !== 'match-complete' &&
+            Array.from({ length: state.hands[player]!.length }, (_, index) => <AnimatedCardTile key={index} hidden small delay={index * 15} />)}
+        </View>
       </View>
     );
   };
@@ -227,8 +187,8 @@ export default function TrickTable() {
           <Pressable accessibilityRole="button" accessibilityLabel="Help" onPress={() => router.push(`/rules/${game}` as never)} style={[styles.iconButton, { borderColor: colors.border, backgroundColor: colors.feltLight }]}>
             <Text style={[styles.iconText, { color: colors.foreground }]}>?</Text>
           </Pressable>
-          <View style={[styles.trumpPill, { backgroundColor: colors.gold }]} accessibilityLabel={state.trump ? `Trump ${state.trump}` : 'No trump yet'}>
-            <Text style={[styles.trumpSymbol, { color: colors.primaryForeground }]}>{state.trump ? suitSymbol(state.trump) : '—'}</Text>
+          <View style={[styles.trumpPill, { backgroundColor: colors.gold }]} accessibilityLabel={trumpRevealed ? `Trump ${state.trump}` : 'Trump hidden'}>
+            <Text style={[styles.trumpSymbol, { color: colors.primaryForeground }]}>{trumpRevealed && state.trump ? suitSymbol(state.trump) : '?'}</Text>
           </View>
         </View>
 
@@ -343,9 +303,9 @@ export default function TrickTable() {
         title={`How to play ${GAME_NAMES[game]}`}
         steps={game === '7-8'
           ? [
-              'The non-dealer calls trump after seeing five cards and leads the first trick. Each player has five hand cards and five two-card table stacks.',
+              'The non-dealer calls trump after seeing five cards and leads the first trick. Each player holds all 15 cards in one hand.',
               'Play from your hand or a face-up table card. A covered card turns face up after its top card is played.',
-              'Follow suit when possible. The two Sevens always count as trump.',
+              'Follow the suit led when you can. Trump is hidden until the deal ends, and you may play a trump only when you have no card of the suit led.',
               'Play 15 tricks. The dealer targets seven; the other player targets eight.',
             ]
           : [
