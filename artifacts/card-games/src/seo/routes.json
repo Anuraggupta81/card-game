@@ -5,7 +5,7 @@
       "path": "/",
       "kind": "home",
       "title": "Free Offline Card Games | Card Games",
-      "description": "Play eight free offline card games, including Solitaire, Teen Patti, 29, and Dehla Pakad, with points-only scores.",
+      "description": "Play eight free offline card games, including Solitaire, Teen Patti, and 29, with points-only scores.",
       "h1": "Free Offline Card Games"
     },
     {
@@ -70,15 +70,6 @@
       "title": "29 Rules – Play Free Offline | Card Games",
       "description": "Learn 29 rules for four players, a 32-card deck, partnerships, trick-taking, and points-only play in a free offline game.",
       "h1": "29 Rules"
-    },
-    {
-      "key": "rules-dehla-pakad",
-      "path": "/rules/dehla-pakad",
-      "kind": "rules",
-      "slug": "dehla-pakad",
-      "title": "Dehla Pakad Rules – Play Free Offline | Card Games",
-      "description": "Discover Dehla Pakad rules for four players, taking tricks, collecting tens, and tracking points in a free offline card game.",
-      "h1": "Dehla Pakad Rules"
     },
     {
       "key": "teen-patti-lobby",
@@ -175,22 +166,6 @@
       "title": "Play Twenty-Nine Offline | Card Games",
       "description": "Play Twenty-Nine with a partner bot, hidden trump, card-point contracts, Pair calls, and a local team score track.",
       "h1": "Twenty-Nine Table"
-    },
-    {
-      "key": "dehla-pakad-lobby",
-      "path": "/trick/dehla-pakad/lobby",
-      "kind": "page",
-      "title": "Start Dehla Pakad Offline | Card Games",
-      "description": "Set the Kot target and local difficulty for a free offline Dehla Pakad match with partner and opponent bots.",
-      "h1": "Dehla Pakad Table"
-    },
-    {
-      "key": "dehla-pakad-table",
-      "path": "/trick/dehla-pakad/table",
-      "kind": "page",
-      "title": "Play Dehla Pakad Offline | Card Games",
-      "description": "Play Dehla Pakad offline with deferred trump, centre-pile collection, four Tens, partnership scores, and Kots.",
-      "h1": "Dehla Pakad Table"
     },
     {
       "key": "stats",

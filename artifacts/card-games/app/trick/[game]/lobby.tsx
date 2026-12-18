@@ -7,7 +7,6 @@ import { useColors } from '@/hooks/useColors';
 import { SeoHeading } from '@/src/seo/SeoHeading';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '@/src/storage';
 import TwentyNineLobby from '@/src/games/29/Lobby';
-import DehlaPakadLobby from '@/src/games/dehla-pakad/Lobby';
 import { SeoHead } from '@/src/seo/SeoHead';
 import { SeoStructuredData } from '@/src/seo/SeoStructuredData';
 import { createSeoMetadata } from '@/src/seo/metadata';
@@ -16,7 +15,6 @@ const GAME_NAMES: Record<string, string> = {
   '7-8': '7–8',
   '3-2-5': '3–2–5',
   '29': 'Twenty-Nine',
-  'dehla-pakad': 'Dehla Pakad',
 };
 
 export function generateStaticParams() {
@@ -61,7 +59,6 @@ export default function TrickLobby() {
     </Pressable>
   );
   if (params.game === '29') return <TwentyNineLobby />;
-  if (params.game === 'dehla-pakad') return <DehlaPakadLobby />;
   const start = () => router.push({
     pathname: '/trick/[game]/table',
     params: {

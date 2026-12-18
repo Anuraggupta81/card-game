@@ -17,7 +17,6 @@ export type AppSettings = {
   pulling325: boolean;
   doubleRedouble29: boolean;
   lastTrickPoint29: boolean;
-  dehlaTwoTensLastTrick: boolean;
   tutorialsSeen: string[];
 };
 
@@ -55,7 +54,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pulling325: true,
   doubleRedouble29: false,
   lastTrickPoint29: false,
-  dehlaTwoTensLastTrick: false,
   tutorialsSeen: [],
   pattiCategoryOrder: [
     'high-card',
