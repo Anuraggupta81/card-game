@@ -42,13 +42,21 @@ export type ChataiState = {
 
 export type ChataiAction = { type: 'play'; player: number; cardIndex: number; row: number; col: number };
 
+/** Four cards are face up in the centre of the mat at the start: a 2x2 block at rows 2-3, columns 4-5. */
+export const OPEN_CELLS: [number, number][] = [[2, 3], [2, 4], [3, 3], [3, 4]];
+
 export function createChataiGame(seed = Date.now()): ChataiState {
   const deck = seededShuffle(full52(), seed);
   const hands = Array.from({ length: PLAYER_COUNT }, (_, p) => deck.slice(p * HAND_SIZE, (p + 1) * HAND_SIZE));
+  const board: (Card | null)[][] = Array.from({ length: ROWS }, () => Array<Card | null>(COLS).fill(null));
+  const opening = deck.slice(PLAYER_COUNT * HAND_SIZE, PLAYER_COUNT * HAND_SIZE + OPEN_CELLS.length);
+  OPEN_CELLS.forEach(([row, col], index) => {
+    board[row]![col] = opening[index]!;
+  });
   return {
-    board: Array.from({ length: ROWS }, () => Array<Card | null>(COLS).fill(null)),
+    board,
     hands,
-    stock: deck.slice(PLAYER_COUNT * HAND_SIZE),
+    stock: deck.slice(PLAYER_COUNT * HAND_SIZE + OPEN_CELLS.length),
     scores: Array(PLAYER_COUNT).fill(0) as number[],
     currentPlayer: 0,
     status: 'playing',

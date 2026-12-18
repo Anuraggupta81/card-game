@@ -68,8 +68,16 @@ describe('CHATAI rules', () => {
     expect(done.status).toBe('over');
   });
 
+  it('starts with four open cards in the centre of the mat', () => {
+    const state = createChataiGame(5);
+    const filled = state.board.flat().filter((cell) => cell !== null);
+    expect(filled).toHaveLength(4);
+    expect(state.stock).toHaveLength(52 - 16 - 4);
+  });
+
   it('lists a legal play for every empty cell and card in hand', () => {
     const state = createChataiGame(9);
-    expect(legalChataiActions(state)).toHaveLength(4 * 40);
+    // 4 cards are open on the mat, so 36 cells are empty.
+    expect(legalChataiActions(state)).toHaveLength(4 * 36);
   });
 });
