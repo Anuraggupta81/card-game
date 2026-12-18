@@ -64,28 +64,31 @@ describe('7–8 and 3–2–5 shared rules', () => {
     expect(legalTrickCards(forced, 1)).toEqual([{ suit: 'D', rank: 9 }]);
   });
 
-  it('shows 15-card stacks and reveals covered cards after a completed trick', () => {
+  it('deals five hand cards and five two-card stacks in 7–8, and lets the hand be played', () => {
     let state = createTrickGame('7-8', 12);
     expect(state.callHands.map((hand) => hand.length)).toEqual([5, 5]);
     state = trickGameReducer(state, { type: 'call-trump', suit: 'H' });
+    expect(state.hands.map((hand) => hand.length)).toEqual([5, 5]);
     expect(state.stacks.map((playerStacks) => playerStacks.length)).toEqual([5, 5]);
-    expect(state.stacks.flat().every((stack) => stack.cards.length === 3 && stack.revealedTop)).toBe(true);
+    expect(state.stacks.flat().every((stack) => stack.cards.length === 2 && stack.revealedTop)).toBe(true);
 
-    // The non-dealer (caller) leads the first trick in 7-8.
+    // Lead from the hand: the hand card leaves the hand and the trick moves on.
     const lead = state.currentPlayer;
     expect(lead).toBe(1);
-    const card = legalTrickCards(state)[0]!;
-    const firstStack = state.stacks[lead]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === card.suit && item.rank === card.rank));
-    state = trickGameReducer(state, { type: 'play-card', card, stackIndex: firstStack });
-    expect(state.stacks[lead]![firstStack]!.cards).toHaveLength(2);
-    expect(state.stacks[lead]![firstStack]!.revealedTop).toBe(false);
-    const response = legalTrickCards(state)[0]!;
-    const responseStack = state.stacks[1 - lead]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === response.suit && item.rank === response.rank));
-    state = trickGameReducer(state, { type: 'play-card', card: response, stackIndex: responseStack });
-    expect(state.tricksCompleted).toBe(1);
-    expect(state.stacks.flat().filter((stack) => stack.cards.length > 0).every((stack) => stack.revealedTop)).toBe(true);
-  });
+    const handCard = state.hands[lead]![0]!;
+    expect(legalTrickCards(state, lead).some((card) => card.suit === handCard.suit && card.rank === handCard.rank)).toBe(true);
+    state = trickGameReducer(state, { type: 'play-card', card: handCard });
+    expect(state.hands[lead]).toHaveLength(4);
 
+    // Respond from a stack top: that stack's covered card turns face up when the trick ends.
+    const response = legalTrickCards(state, 0).find((card) => state.stacks[0]!.some((stack) => stack.revealedTop && stack.cards.length > 0 && stack.cards[stack.cards.length - 1]!.suit === card.suit && stack.cards[stack.cards.length - 1]!.rank === card.rank));
+    expect(response).toBeDefined();
+    const responseStack = state.stacks[0]!.findIndex((stack) => stack.revealedTop && stack.cards.length > 0 && stack.cards[stack.cards.length - 1]!.suit === response!.suit && stack.cards[stack.cards.length - 1]!.rank === response!.rank);
+    state = trickGameReducer(state, { type: 'play-card', card: response!, stackIndex: responseStack });
+    expect(state.tricksCompleted).toBe(1);
+    expect(state.stacks[0]![responseStack]!.cards).toHaveLength(1);
+    expect(state.stacks[0]![responseStack]!.revealedTop).toBe(true);
+  });
   it('follows the counter-clockwise order in 3–2–5', () => {
     let state = createTrickGame('3-2-5', 8, 'easy', false, 2, 0);
     state = trickGameReducer(state, { type: 'call-trump', suit: 'S' });

@@ -136,6 +136,20 @@ export default function TrickTable() {
           <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>Tricks {state.tricksTaken[player]} · Target {state.targets[player]}</Text>
         </View>
         {state.game === '7-8' ? (
+          <>
+            <View style={styles.handRow}>
+              {player === 0
+                ? state.hands[0]!.map((card, index) => (
+                    <AnimatedCardTile
+                      key={`hand-${card.suit}${card.rank}`}
+                      card={card}
+                      small
+                      onPress={isPlaying && isLegal(card) ? () => dispatch({ type: 'play-card', card }) : undefined}
+                      testID={`trick-hand-${player}-${index}`}
+                    />
+                  ))
+                : Array.from({ length: state.hands[player]!.length }, (_, index) => <AnimatedCardTile key={`back-${index}`} hidden small />)}
+            </View>
           <View style={styles.tableStacks}>
             {state.stacks[player]!.map((stack, stackIndex) => (
               <View key={stackIndex} style={styles.stackColumn}>
@@ -157,6 +171,7 @@ export default function TrickTable() {
               </View>
             ))}
           </View>
+          </>
         ) : (
           <View style={styles.handRow}>
             {(player === 0 ? state.hands[player]! : state.stage === 'deal-complete' || state.stage === 'match-complete' ? state.hands[player]! : []).map((card, index) => (
