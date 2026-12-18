@@ -146,8 +146,8 @@ export default function TrickTable() {
   // Trump stays hidden during the deal and is shown once it has ended.
   const trumpRevealed = trumpOpen || state.stage === 'deal-complete' || state.stage === 'match-complete';
   const ledCard = state.trick[0]?.card;
-  const ledSuitNow = ledCard ? effectiveSuit(ledCard, state.trump, state.game === '7-8') : null;
-  const holdsLedSuit = ledSuitNow !== null && state.hands[0]!.some((card) => effectiveSuit(card, state.trump, state.game === '7-8') === ledSuitNow);
+  const ledSuitNow = ledCard ? effectiveSuit(ledCard, state.trump, false) : null;
+  const holdsLedSuit = ledSuitNow !== null && state.hands[0]!.some((card) => effectiveSuit(card, state.trump, false) === ledSuitNow);
   const canCutWithTrump = isPlaying && ledSuitNow !== null && !holdsLedSuit;
   const onTrumpPress = () => {
     if (canCutWithTrump) {
@@ -167,7 +167,7 @@ export default function TrickTable() {
     if (isLegal(card)) return undefined;
     const led = state.trick[0]?.card;
     if (!led) return undefined;
-    return () => setCardHint(`You must follow ${suitName(effectiveSuit(led, state.trump, state.game === '7-8'))}. Play a card of that suit, or a trump if you have none.`);
+    return () => setCardHint(`You must follow ${suitName(effectiveSuit(led, state.trump, false))}. Play a card of that suit, or a trump if you have none.`);
   };
   const isLegal = (card: { suit: Suit; rank: number }) =>
     legalCards.some((item) => item.suit === card.suit && item.rank === card.rank);
@@ -293,7 +293,7 @@ export default function TrickTable() {
                 <View style={styles.handRow}>
                   {state.callHands[0]!.map((card, index) => <AnimatedCardTile key={index} card={card} small delay={index * 30} testID={`trump-call-card-${index}`} />)}
                 </View>
-                <Text style={[styles.callHint, { color: colors.mutedForeground }]}>Choose a trump suit. Both Sevens count as trump.</Text>
+                <Text style={[styles.callHint, { color: colors.mutedForeground }]}>Choose a trump suit. Trump ranks Ace down to 8.</Text>
                 <View style={styles.suitButtons}>
                   {SUITS.map((suit) => (
                     <Pressable key={suit} testID={`call-trump-${suit}`} accessibilityRole="button" accessibilityLabel={`Call ${suitName(suit)} trump`} onPress={() => dispatch({ type: 'call-trump', suit })} style={[styles.suitButton, { backgroundColor: colors.gold }]}>

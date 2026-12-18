@@ -13,12 +13,12 @@ import {
 } from './rules';
 
 describe('7–8 and 3–2–5 shared rules', () => {
-  it('uses a 30-card deck, makes both Sevens trump, and ranks the Sevens first', () => {
+  it('uses a 30-card deck and treats the Sevens as ordinary cards, ranked Ace down to 8 in trump', () => {
     expect(deck30()).toHaveLength(30);
-    expect(effectiveSuit({ suit: 'H', rank: 7 }, 'D')).toBe('D');
-    expect(effectiveSuit({ suit: 'S', rank: 7 }, 'D')).toBe('D');
-    expect(trumpStrength({ suit: 'H', rank: 7 }, 'D')).toBeGreaterThan(trumpStrength({ suit: 'S', rank: 7 }, 'D'));
-    expect(trumpStrength({ suit: 'S', rank: 7 }, 'D')).toBeGreaterThan(trumpStrength({ suit: 'D', rank: 14 }, 'D'));
+    expect(effectiveSuit({ suit: 'H', rank: 7 }, 'D')).toBe('H');
+    expect(effectiveSuit({ suit: 'S', rank: 7 }, 'D')).toBe('S');
+    expect(trumpStrength({ suit: 'H', rank: 7 }, 'D')).toBe(7);
+    expect(trumpStrength({ suit: 'D', rank: 14 }, 'D')).toBeGreaterThan(trumpStrength({ suit: 'H', rank: 7 }, 'D'));
   });
 
   it('calculates 7–8 tie results at exactly seven and eight tricks', () => {

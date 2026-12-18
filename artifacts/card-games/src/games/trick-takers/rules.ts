@@ -71,21 +71,18 @@ export function trumpCaller(game: TrickGameId, dealer: number): number {
   return game === '7-8' ? (dealer + 1) % 2 : (dealer + 1) % 3;
 }
 
-/**
- * sevensTrump: in 7-8 the two Sevens are always trumps (Pagat). In 3-2-5 the base game has no
- * permanent trump Sevens, so pass false there.
- */
-export function effectiveSuit(card: Card, trump: Suit | null, sevensTrump = true): Suit {
+/** Sevens are ordinary cards: only the chosen trump suit is trump, ranked Ace down to 8. */
+export function effectiveSuit(card: Card, trump: Suit | null, sevensTrump = false): Suit {
   return sevensTrump && card.rank === 7 && trump !== null ? trump : card.suit;
 }
 
-export function trumpStrength(card: Card, trump: Suit | null, sevensTrump = true): number {
+export function trumpStrength(card: Card, trump: Suit | null, sevensTrump = false): number {
   if (sevensTrump && card.rank === 7 && card.suit === 'H') return 100;
   if (sevensTrump && card.rank === 7 && card.suit === 'S') return 99;
   return card.rank;
 }
 
-export function cardPower(card: Card, trump: Suit | null, sevensTrump = true): number {
+export function cardPower(card: Card, trump: Suit | null, sevensTrump = false): number {
   return trump !== null && effectiveSuit(card, trump, sevensTrump) === trump
     ? trumpStrength(card, trump, sevensTrump)
     : card.rank;
@@ -240,8 +237,8 @@ export function createTrickGame(
 export function legalTrickCards(state: TrickGameState, player = state.currentPlayer): Card[] {
   if (state.stage !== 'playing' || player !== state.currentPlayer) return [];
   const options = state.hands[player]!;
-  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, state.game === '7-8') : null;
-  return legalPlays(options, ledSuit, (card) => effectiveSuit(card, state.trump, state.game === '7-8'));
+  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, false) : null;
+  return legalPlays(options, ledSuit, (card) => effectiveSuit(card, state.trump, false));
 }
 
 function makeTrumpOrder(trump: Suit, sevensTrump: boolean) {
@@ -275,8 +272,8 @@ function playCard(state: TrickGameState, action: Extract<TrickGameAction, { type
   const player = state.currentPlayer;
   const legal = legalTrickCards(state, player);
   if (!legal.some((card) => sameCard(card, action.card))) return state;
-  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, state.game === '7-8') : null;
-  const cardSuit = effectiveSuit(action.card, state.trump, state.game === '7-8');
+  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, false) : null;
+  const cardSuit = effectiveSuit(action.card, state.trump, false);
   const trick = [...state.trick, { player, card: action.card }];
   const playedCards = [...state.playedCards, action.card];
   const voidSuits = state.voidSuits.map((suits) => [...suits]);
@@ -299,13 +296,13 @@ function completeOrContinue(state: TrickGameState, next: TrickGameState, lastPla
       : (lastPlayer + playerCount - 1) % playerCount;
     return { ...next, currentPlayer: nextPlayer };
   }
-  const ledSuit = effectiveSuit(next.trick[0]!.card, next.trump, next.game === '7-8');
+  const ledSuit = effectiveSuit(next.trick[0]!.card, next.trump, false);
   const winnerIndex = trickWinnerIndex(
     next.trick,
     ledSuit,
     next.trump,
-    makeTrumpOrder(next.trump!, next.game === '7-8'),
-    makeEffectiveSuit(next.trump!, next.game === '7-8'),
+    makeTrumpOrder(next.trump!, false),
+    makeEffectiveSuit(next.trump!, false),
   );
   const winner = next.trick[winnerIndex]!.player;
   const tricksTaken = [...next.tricksTaken];
