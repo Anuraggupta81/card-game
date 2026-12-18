@@ -68,6 +68,16 @@ export default function TrickTable() {
   const [trumpOpen, setTrumpOpen] = useState(false);
   // Once revealed, trump stays open for the rest of the deal. It closes when the next deal starts.
   useEffect(() => { setTrumpOpen(false); }, [state.roundNumber]);
+  // An opponent who cuts with trump (plays a trump on a suit they cannot follow) opens trump for everyone.
+  useEffect(() => {
+    const check = (plays: TrickGameState['trick']) => {
+      const led = plays[0]?.card;
+      if (!led) return false;
+      const ledSuit = effectiveSuit(led, state.trump, false);
+      return plays.some((play) => play.player !== 0 && ledSuit !== state.trump && effectiveSuit(play.card, state.trump, false) === state.trump);
+    };
+    if (check(state.trick) || check(state.lastTrick ?? [])) setTrumpOpen(true);
+  }, [state.trick, state.lastTrick, state.trump]);
   const statsRecorded = useRef(false);
   const dispatch = (action: TrickGameAction) => setState((current) => trickGameReducer(current, action));
 
