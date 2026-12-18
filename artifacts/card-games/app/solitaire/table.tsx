@@ -112,7 +112,7 @@ function CardFace({
       </View>
     );
   }
-  const color = isRed(card.suit) ? colors.redSuit : colors.cardForeground;
+  const color = isRed(card.suit) ? colors.redSuit : '#1A1A1A';
   return (
     <View
       style={[
@@ -120,7 +120,7 @@ function CardFace({
         {
           width,
           height,
-          backgroundColor: colors.card,
+          backgroundColor: colors.cream,
           borderColor: selected ? colors.gold : colors.cream,
           borderWidth: selected ? 2 : 1,
         },
