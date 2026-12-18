@@ -130,19 +130,10 @@ export default function TrickTable() {
   const playerArea = (player: number) => {
     const active = (state.stage === 'call-trump' || state.stage === 'playing') && state.currentPlayer === player;
     return (
-      <View key={player} style={[styles.playerCard, { backgroundColor: colors.feltLight, borderColor: active ? colors.gold : colors.border }]}>
-        <View style={styles.playerTop}>
-          <View style={styles.playerHeading}>
-            <Text style={[styles.playerName, { color: colors.foreground }]}>{player === 0 ? 'You' : `Bot ${player}`}</Text>
-            {active && <View style={[styles.activeDot, { backgroundColor: colors.success }]} />}
-          </View>
-          <Text style={[styles.target, { color: colors.gold }]}>Target {state.targets[player]}</Text>
-          {state.dealer === player && <Text style={[styles.dealerLabel, { color: colors.mutedForeground }]}>DEALER</Text>}
-        </View>
-        <View style={styles.playerStats}>
-          <Text style={[styles.statText, { color: colors.mutedForeground }]}>Tricks {state.tricksTaken[player]}</Text>
-          <Text style={[styles.statText, { color: colors.mutedForeground }]}>Match {state.matchScores[player]}</Text>
-          {state.trump && <Text style={[styles.trumpText, { color: colors.foreground }]}>{suitSymbol(state.trump)} trump</Text>}
+      <View key={player} style={[styles.handRowCard, { backgroundColor: colors.feltLight, borderColor: active ? colors.gold : colors.border }]}>
+        <View style={styles.rowHeading}>
+          <Text style={[styles.rowName, { color: colors.foreground }]}>{player === 0 ? 'You' : `Bot ${player}`}{state.dealer === player ? '  · Dealer' : ''}</Text>
+          <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>Tricks {state.tricksTaken[player]} · Target {state.targets[player]}</Text>
         </View>
         {state.game === '7-8' ? (
           <View style={styles.tableStacks}>
@@ -192,26 +183,56 @@ export default function TrickTable() {
       <SeoStructuredData pathname={`/trick/${game}/table`} />
       <GameFeedback token={`${state.roundNumber}-${state.playedCards.length}-${state.stage}-${state.lastMessage}`} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Platform.OS === 'web' ? 34 : 18 }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Pressable testID="trick-table-back" accessibilityRole="button" accessibilityLabel="Back to games" onPress={() => router.replace('/' as never)} style={styles.back}>
-            <Feather name="arrow-left" size={19} color={colors.foreground} />
+        <View style={styles.topBar}>
+          <Pressable testID="trick-table-back" accessibilityRole="button" accessibilityLabel="Leave table" onPress={() => router.replace('/' as never)} style={[styles.iconButton, { borderColor: colors.border, backgroundColor: colors.feltLight }]}>
+            <Text style={[styles.iconText, { color: colors.foreground }]}>✕</Text>
           </Pressable>
-          <View style={styles.headingCopy}>
-            <Text style={[styles.eyebrow, { color: colors.gold }]}>POINTS TABLE</Text>
-            <SeoHeading style={[styles.title, { color: colors.foreground }]}>{GAME_NAMES[game]}</SeoHeading>
+          <View style={styles.roundBox}>
+            <Text style={[styles.roundLabel, { color: colors.gold }]}>ROUND</Text>
+            <SeoHeading style={[styles.roundValue, { color: colors.foreground }]}>{state.roundNumber} / {state.roundLimit}</SeoHeading>
           </View>
-          <Text style={[styles.round, { color: colors.mutedForeground }]}>{state.roundNumber}/{state.roundLimit}</Text>
-        </View>
-
-        <View style={[styles.statusCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
-          <View style={styles.statusCopy}>
-            <Text style={[styles.statusTitle, { color: colors.foreground }]}>{state.stage === 'call-trump' ? 'Trump call' : state.stage === 'playing' ? `${state.tricksCompleted + 1} of ${game === '7-8' ? 15 : 10} tricks` : state.stage === 'deal-complete' ? 'Deal summary' : 'Match complete'}</Text>
-            <Text style={[styles.statusSub, { color: colors.mutedForeground }]}>{state.lastMessage}</Text>
-          </View>
-          <View style={[styles.trumpBadge, { backgroundColor: colors.gold }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Help" onPress={() => router.push(`/rules/${game}` as never)} style={[styles.iconButton, { borderColor: colors.border, backgroundColor: colors.feltLight }]}>
+            <Text style={[styles.iconText, { color: colors.foreground }]}>?</Text>
+          </Pressable>
+          <View style={[styles.trumpPill, { backgroundColor: colors.gold }]} accessibilityLabel={state.trump ? `Trump ${state.trump}` : 'No trump yet'}>
             <Text style={[styles.trumpSymbol, { color: colors.primaryForeground }]}>{state.trump ? suitSymbol(state.trump) : '—'}</Text>
           </View>
         </View>
+
+        <View style={styles.tableArea}>
+          <View style={[styles.felt, { backgroundColor: colors.feltLight, borderColor: '#3B1B17' }]}>
+            <Text style={[styles.feltLabel, { color: colors.gold }]}>{state.stage === 'playing' ? `Trick ${state.tricksCompleted + 1}` : 'Cards played'}</Text>
+            <View style={styles.centreCards}>
+              {state.trick.length === 0 ? (
+                <Text style={[styles.feltHint, { color: colors.mutedForeground }]}>Cards played appear here</Text>
+              ) : state.trick.map((play, index) => (
+                <View key={`${play.player}-${index}`} style={styles.playedCard}>
+                  <AnimatedCardTile card={play.card} small delay={index * 25} />
+                  <Text style={[styles.playedBy, { color: colors.mutedForeground }]}>{play.player === 0 ? 'You' : `Bot ${play.player}`}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          {state.targets.map((_, player) => {
+            const position = seatPosition(player, state.targets.length);
+            const active = (state.stage === 'call-trump' || state.stage === 'playing') && state.currentPlayer === player;
+            return (
+              <View key={player} testID={`trick-seat-${player}`} style={[styles.seatWrap, position]}>
+                <View style={[styles.avatar, { borderColor: active ? colors.gold : colors.border, backgroundColor: colors.feltLight }]}>
+                  <Text style={[styles.avatarText, { color: colors.foreground }]}>{player === 0 ? 'Y' : `B${player}`}</Text>
+                </View>
+                <View style={[styles.plate, { backgroundColor: colors.feltLight }]}>
+                  <Text style={[styles.scoreName, { color: colors.foreground }]} numberOfLines={1}>{player === 0 ? 'You' : `Bot ${player}`}{state.dealer === player ? ' · D' : ''}</Text>
+                  <Text style={[styles.scoreValue, { color: colors.gold }]}>{state.matchScores[player]} pts · {state.tricksTaken[player]}/{state.targets[player]}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        <Text style={[styles.hintLine, { color: colors.mutedForeground }]} accessibilityLiveRegion="polite">
+          {state.stage === 'call-trump' ? 'Trump call' : state.stage === 'playing' ? `Trick ${state.tricksCompleted + 1} of ${game === '7-8' ? 15 : 10}` : state.stage === 'deal-complete' ? 'Deal summary' : 'Match complete'} · {state.lastMessage}
+        </Text>
 
         {state.pulls.length > 0 && state.stage === 'call-trump' && (
           <View style={[styles.pullNote, { borderColor: colors.border }]}>
@@ -253,19 +274,6 @@ export default function TrickTable() {
 
         {state.stage === 'playing' && (
           <>
-            {state.trick.length > 0 && (
-              <View style={[styles.currentTrick, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Cards played</Text>
-                <View style={styles.trickCards}>
-                  {state.trick.map((play, index) => (
-                    <View key={`${play.player}-${index}`} style={styles.playedCard}>
-                      <AnimatedCardTile card={play.card} small delay={index * 25} />
-                      <Text style={[styles.playedBy, { color: colors.mutedForeground }]}>P{play.player + 1}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            )}
             <Text style={[styles.legalHint, { color: colors.mutedForeground }]}>
               {isPlaying ? legalCards.length > 0 ? 'Tap a legal card to play.' : 'Waiting for your turn.' : `Player ${state.currentPlayer + 1} is thinking…`}
             </Text>
@@ -282,14 +290,12 @@ export default function TrickTable() {
               </View>
             ))}
             {state.stage === 'deal-complete' ? (
-              <Pressable testID="trick-next-deal" accessibilityRole="button" onPress={() => dispatch({ type: 'next-deal' })} style={[styles.primaryButton, { backgroundColor: colors.gold }]}>
+              <Pressable testID="trick-next-deal" accessibilityRole="button" onPress={() => dispatch({ type: 'next-deal' })} style={[styles.fullButton, { backgroundColor: colors.gold }]}>
                 <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Next deal</Text>
-                <Feather name="arrow-right" size={17} color={colors.primaryForeground} />
               </Pressable>
             ) : (
-              <Pressable testID="trick-finish" accessibilityRole="button" onPress={() => router.replace('/' as never)} style={[styles.primaryButton, { backgroundColor: colors.gold }]}>
+              <Pressable testID="trick-finish" accessibilityRole="button" onPress={() => router.replace('/' as never)} style={[styles.fullButton, { backgroundColor: colors.gold }]}>
                 <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Back to games</Text>
-                <Feather name="home" size={17} color={colors.primaryForeground} />
               </Pressable>
             )}
           </View>
@@ -321,7 +327,44 @@ function suitName(suit: Suit) {
   return ({ S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' })[suit];
 }
 
+/** Human sits at the bottom of the oval; opponents sit along the top edge. */
+function seatPosition(player: number, count: number): { left: `${number}%`; top: `${number}%` } {
+  if (player === 0) return { left: '50%', top: '84%' };
+  const opponents = count - 1;
+  const i = player - 1;
+  if (opponents === 1) return { left: '50%', top: '4%' };
+  return { left: `${20 + (60 * i) / (opponents - 1)}%`, top: '6%' };
+}
+
 const styles = StyleSheet.create({
+  tableArea: { height: 300, width: '100%', position: 'relative' },
+  felt: { position: 'absolute', left: '4%', right: '4%', top: '18%', bottom: '18%', borderRadius: 999, borderWidth: 10, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 },
+  feltLabel: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.2 },
+  feltHint: { fontFamily: 'Inter_400Regular', fontSize: 11, textAlign: 'center' },
+  centreCards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  playedCard: { alignItems: 'center', gap: 2 },
+  playedBy: { fontFamily: 'Inter_600SemiBold', fontSize: 10 },
+  seatWrap: { position: 'absolute', width: 104, alignItems: 'center', transform: [{ translateX: -52 }, { translateY: -40 }], gap: 2 },
+  avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  plate: { minWidth: 96, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, alignItems: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 0, paddingTop: 4 },
+  iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  iconText: { fontSize: 18, fontWeight: '700' },
+  roundBox: { flex: 1 },
+  roundLabel: { fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 2 },
+  roundValue: { fontFamily: 'Inter_700Bold', fontSize: 22 },
+  trumpPill: { minWidth: 48, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  scoreboard: { flexDirection: 'row', justifyContent: 'space-around', borderRadius: 16, borderWidth: 1, paddingVertical: 10 },
+  scoreSeat: { alignItems: 'center', width: 84 },
+  avatarText: { fontFamily: 'Inter_700Bold', fontSize: 13 },
+  scoreName: { fontFamily: 'Inter_600SemiBold', fontSize: 12, marginTop: 4 },
+  scoreValue: { fontFamily: 'Inter_700Bold', fontSize: 16, marginTop: 2 },
+  hintLine: { textAlign: 'center', fontFamily: 'Inter_500Medium', fontSize: 12 },
+  handRowCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
+  rowHeading: { gap: 2 },
+  rowName: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+  rowMeta: { fontFamily: 'Inter_400Regular', fontSize: 12 },
+  fullButton: { alignSelf: 'stretch', borderRadius: 999, paddingVertical: 16, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   safe: { flex: 1 },
   content: { paddingHorizontal: 14, paddingTop: 7, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -361,13 +404,9 @@ const styles = StyleSheet.create({
   suitButtonText: { fontFamily: 'Inter_700Bold', fontSize: 11 },
   currentTrick: { borderWidth: 1, borderRadius: 13, padding: 10, gap: 9 },
   trickCards: { flexDirection: 'row', justifyContent: 'center', gap: 14 },
-  playedCard: { alignItems: 'center', gap: 3 },
-  playedBy: { fontFamily: 'Inter_500Medium', fontSize: 8 },
   legalHint: { textAlign: 'center', fontFamily: 'Inter_500Medium', fontSize: 10, paddingVertical: 2 },
   summary: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 9 },
   scoreRow: { minHeight: 31, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  scoreName: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 9 },
-  scoreValue: { fontFamily: 'Inter_600SemiBold', fontSize: 9, textAlign: 'right' },
   primaryButton: { minHeight: 46, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   primaryText: { fontFamily: 'Inter_700Bold', fontSize: 11 },
   footer: { textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: 9, paddingBottom: 4 },
