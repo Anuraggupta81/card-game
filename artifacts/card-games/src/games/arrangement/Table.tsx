@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Card } from '@/src/core/cards';
-import { rankLabel, suitSymbol, isRed } from '@/src/core/cards';
+import { rankLabel, suitLabel, suitSymbol, isRed } from '@/src/core/cards';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import {
   ARRANGEMENT_SPECS,
@@ -282,7 +282,7 @@ export default function ArrangementTable() {
   const statusText = paused
     ? 'Paused. Tap the timer to continue.'
     : selectedCard !== null
-      ? `Selected: ${rankLabel(humanCards[selectedCard]!.rank)}${suitSymbol(humanCards[selectedCard]!.suit)}. Tap another card to swap.`
+      ? `Selected: ${rankLabel(humanCards[selectedCard]!.rank)} of ${suitLabel(humanCards[selectedCard]!.suit)}. Tap another card to swap.`
       : 'Tap a card, then tap another card to swap them';
 
   const winnersNow = isRevealing ? handWinners(shownHand) : [];

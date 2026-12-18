@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
-import { suitSymbol, type Suit } from '@/src/core/cards';
+import { suitLabel, suitSymbol, type Suit } from '@/src/core/cards';
 import { chooseTrickAction } from './bot';
 import {
   createTrickGame,
@@ -188,7 +188,7 @@ export default function TrickTable() {
             <Text style={[styles.iconText, { color: colors.foreground }]}>?</Text>
           </Pressable>
           <View style={[styles.trumpPill, { backgroundColor: colors.gold }]} accessibilityLabel={trumpRevealed ? `Trump ${state.trump}` : 'Trump hidden'}>
-            <Text style={[styles.trumpSymbol, { color: colors.primaryForeground }]}>{trumpRevealed && state.trump ? suitSymbol(state.trump) : '?'}</Text>
+            <Text style={[styles.trumpSymbol, { color: colors.primaryForeground }]}>{trumpRevealed && state.trump ? suitLabel(state.trump) : '?'}</Text>
           </View>
         </View>
 
@@ -257,7 +257,7 @@ export default function TrickTable() {
                 <View style={styles.suitButtons}>
                   {SUITS.map((suit) => (
                     <Pressable key={suit} testID={`call-trump-${suit}`} accessibilityRole="button" accessibilityLabel={`Call ${suitName(suit)} trump`} onPress={() => dispatch({ type: 'call-trump', suit })} style={[styles.suitButton, { backgroundColor: colors.gold }]}>
-                      <Text style={[styles.suitButtonText, { color: colors.primaryForeground }]}>{suitSymbol(suit)} {suit}</Text>
+                      <Text style={[styles.suitButtonText, { color: colors.primaryForeground }]}>{suitLabel(suit)}</Text>
                     </Pressable>
                   ))}
                 </View>

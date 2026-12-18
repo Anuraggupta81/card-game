@@ -33,7 +33,7 @@ import {
   updateGameStats,
   type AppSettings,
 } from '@/src/storage';
-import { isRed, rankLabel, suitSymbol, type Card, type Suit } from '@/src/core/cards';
+import { isRed, rankLabel, suitLabel, suitSymbol, type Card, type Suit } from '@/src/core/cards';
 import {
   canPlaceOnFoundation,
   createSolitaireGame,
@@ -213,7 +213,7 @@ function DraggableCard({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Move ${rankLabel(card.rank)} ${suitSymbol(card.suit)}`}
+        accessibilityLabel={`Move ${rankLabel(card.rank)} of ${suitLabel(card.suit)}`}
         accessibilityState={{ selected }}
         testID={testID}
         onPress={onTap}
