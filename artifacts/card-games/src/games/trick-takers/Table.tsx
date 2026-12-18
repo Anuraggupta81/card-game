@@ -129,6 +129,8 @@ export default function TrickTable() {
 
   const playerArea = (player: number) => {
     const active = (state.stage === 'call-trump' || state.stage === 'playing') && state.currentPlayer === player;
+    // Only your own cards are shown during play. Bots' cards are revealed when the deal ends.
+    const showFaces = player === 0 || state.stage === 'deal-complete' || state.stage === 'match-complete';
     return (
       <View key={player} style={[styles.handRowCard, { backgroundColor: colors.feltLight, borderColor: active ? colors.gold : colors.border }]}>
         <View style={styles.rowHeading}>
@@ -160,7 +162,7 @@ export default function TrickTable() {
                     <View key={`${card.suit}${card.rank}`} style={[styles.stackCard, { top: displayIndex * 13, zIndex: 5 - displayIndex }]}>
                       <AnimatedCardTile
                         card={card}
-                        hidden={!isTop || !stack.revealedTop}
+                        hidden={!showFaces || !isTop || !stack.revealedTop}
                         small
                         onPress={canPlay ? () => dispatch({ type: 'play-card', card, stackIndex }) : undefined}
                         testID={`trick-stack-${player}-${stackIndex}-${displayIndex}`}
