@@ -247,7 +247,7 @@ export default function SolitaireTableScreen() {
     settings?.cardBack === 'navy'
       ? colors.cardBackNavy
       : settings?.cardBack === 'red'
-        ? colors.redSuit
+        ? colors.cardBackRed
         : colors.feltLight;
 
   const dispatch = useCallback((action: SolitaireAction) => {

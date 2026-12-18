@@ -121,7 +121,7 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>Choose a color for face-down cards.</Text>
           <View style={styles.swatches}>
             {CARD_BACKS.map((back) => {
-              const backColor = back === 'felt' ? colors.feltLight : back === 'navy' ? colors.cardBackNavy : colors.redSuit;
+              const backColor = back === 'felt' ? colors.feltLight : back === 'navy' ? colors.cardBackNavy : colors.cardBackRed;
               return (
                 <Pressable
                   key={back}

@@ -31,7 +31,7 @@ export function CardTile({
     styles.card,
     small ? styles.cardSmall : null,
     {
-      backgroundColor: hidden || !card ? colors.cardBackNavy : colors.cream,
+      backgroundColor: hidden || !card ? colors.cardBackRed : colors.cream,
       borderColor: selected ? colors.gold : colors.border,
     },
     selected ? styles.selected : null,

@@ -44,7 +44,7 @@ export const APP_STORAGE_KEYS = [
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   drawCount: 1,
-  cardBack: 'felt',
+  cardBack: 'red',
   a23Low: true,
   difficulty: 'medium',
   rounds: 3,

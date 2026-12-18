@@ -41,6 +41,8 @@ const colors = {
     success: '#4CAF50',
     shadow: '#000000',
     cardBackNavy: '#2B4C7E',
+    /** Classic red card back: the default. Stands out on the dark table and is easy on the eyes. */
+    cardBackRed: '#B71C1C',
   },
 
   radius: 18,
