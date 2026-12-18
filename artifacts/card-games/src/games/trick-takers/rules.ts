@@ -239,13 +239,11 @@ export function createTrickGame(
 
 export function legalTrickCards(state: TrickGameState, player = state.currentPlayer): Card[] {
   if (state.stage !== 'playing' || player !== state.currentPlayer) return [];
-  // 7-8: the hand plus the face-up top card of each stack. 3-2-5: the hand.
+  // 7-8: every card the player holds, in hand or in a stack, is playable. 3-2-5: the hand.
   const options = state.game === '7-8'
     ? [
         ...state.hands[player]!,
-        ...state.stacks[player]!
-          .filter((stack) => stack.revealedTop && stack.cards.length > 0)
-          .map((stack) => stack.cards[stack.cards.length - 1]!),
+        ...state.stacks[player]!.flatMap((stack) => stack.cards),
       ]
     : state.hands[player]!;
   const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, state.game === '7-8') : null;
@@ -293,13 +291,14 @@ function playCard(state: TrickGameState, action: Extract<TrickGameAction, { type
   }
 
   if (state.game === '7-8' && action.stackIndex !== undefined) {
+    // Any card in a stack can be played; the rest of the stack stays as it is.
     const stackIndex = action.stackIndex;
     const stack = state.stacks[player]?.[stackIndex];
-    if (!stack || !stack.revealedTop || !sameCard(stack.cards[stack.cards.length - 1]!, action.card)) return state;
+    const cardIndex = stack ? stack.cards.findIndex((item) => sameCard(item, action.card)) : -1;
+    if (!stack || cardIndex < 0) return state;
     const stacks = state.stacks.map((playerStacks) => playerStacks.map((item) => ({ ...item, cards: [...item.cards] })));
     const playedStack = stacks[player]![stackIndex]!;
-    playedStack.cards.pop();
-    playedStack.revealedTop = false;
+    playedStack.cards.splice(cardIndex, 1);
     return completeOrContinue(state, { ...state, stacks, trick, playedCards, voidSuits }, player);
   }
 

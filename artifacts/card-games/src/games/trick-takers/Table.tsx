@@ -167,20 +167,15 @@ export default function TrickTable() {
                 {stack.cards.map((card, index) => {
                   const displayIndex = stack.cards.length - 1 - index;
                   const isTop = displayIndex === 0;
-                  const canPlay = player === 0 && isPlaying && isTop && stack.revealedTop && isLegal(card);
-                  const mine = player === 0;
-                  const covered = mine && !isTop;
+                  // Every card is playable in 7-8, so covered cards can be played too.
+                  const canPlay = player === 0 && isPlaying && isLegal(card);
                   return (
-                    <View key={`${card.suit}${card.rank}`} style={[styles.stackCard, covered && styles.coveredCard]}>
+                    <View key={`${card.suit}${card.rank}`} style={styles.stackCard}>
                       <AnimatedCardTile
                         card={card}
                         hidden={!showFaces}
                         small
-                        onPress={canPlay
-                          ? () => dispatch({ type: 'play-card', card, stackIndex })
-                          : covered
-                            ? () => setCardHint('Locked: this card is under another card. Play the top card of its stack first.')
-                            : undefined}
+                        onPress={canPlay ? () => dispatch({ type: 'play-card', card, stackIndex }) : undefined}
                         testID={`trick-stack-${player}-${stackIndex}-${displayIndex}`}
                       />
                     </View>
@@ -430,7 +425,6 @@ const styles = StyleSheet.create({
   stackColumn: { width: 39, height: 84, position: 'relative' },
   stackPair: { flexDirection: 'row', gap: 3 },
   stackCard: {},
-  coveredCard: { opacity: 0.6 },
   cardHint: { textAlign: 'center', fontFamily: 'Inter_600SemiBold', fontSize: 12, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
   handRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5 },
   pullNote: { borderWidth: 1, borderRadius: 11, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
