@@ -50,7 +50,8 @@ export const ARRANGEMENT_SPECS: Record<ArrangementSpec['game'], ArrangementSpec>
   '17-patti': {
     game: '17-patti',
     playerCount: 3,
-    handSizes: [3, 3, 3, 3, 4],
+    // 17 cards: five 3-card hands are scored and the last 2 cards are discarded.
+    handSizes: [3, 3, 3, 3, 3],
     cardCount: 17,
     sweepBonus: 3,
   },
@@ -58,7 +59,8 @@ export const ARRANGEMENT_SPECS: Record<ArrangementSpec['game'], ArrangementSpec>
 
 export type HandArrangement = {
   hands: Card[][];
-  discard: Card;
+  /** Cards left out of scoring: the spare for 13 Patti, two for 17 Patti. */
+  discards: Card[];
 };
 
 export type ArrangementState = {
@@ -83,6 +85,7 @@ export type ArrangementAction =
   | { type: 'suggest' }
   | { type: 'submit' }
   | { type: 'timeout' }
+  | { type: 'restore'; cards: Card[] }
   | { type: 'reveal-next' }
   | { type: 'next-round' };
 
@@ -185,7 +188,7 @@ export function validateArrangement(
 ): boolean {
   if (cards.length !== spec.cardCount || arrangement.hands.length !== spec.handSizes.length) return false;
   if (arrangement.hands.some((hand, index) => hand.length !== spec.handSizes[index])) return false;
-  const arranged = [...arrangement.hands.flat(), arrangement.discard];
+  const arranged = [...arrangement.hands.flat(), ...arrangement.discards];
   if (arranged.length !== cards.length) return false;
   const inputKeys = cards.map(cardKey);
   const outputKeys = arranged.map(cardKey);
@@ -261,8 +264,8 @@ export function suggestArrangement(
   const best = solve(0, fullMask);
   const used = best.groups.reduce((mask, group) => mask | group, 0);
   const hands = best.groups.map((mask) => cards.filter((_, index) => mask & (1 << index)));
-  const discard = cards.find((_, index) => !(used & (1 << index)))!;
-  const result = { hands, discard };
+  const discards = cards.filter((_, index) => !(used & (1 << index)));
+  const result = { hands, discards };
   if (!validateArrangement(cards, result, spec)) throw new Error('Arrangement search returned an invalid layout.');
   return result;
 }
@@ -276,7 +279,7 @@ export function randomArrangement(cards: readonly Card[], spec: ArrangementSpec,
     cursor += size;
     return hand;
   });
-  return { hands, discard: shuffled[cursor]! };
+  return { hands, discards: shuffled.slice(cursor) };
 }
 
 function botArrangement(
@@ -376,7 +379,7 @@ function finishArrangement(state: ArrangementState): ArrangementState {
     cursor += size;
     return hand;
   });
-  layouts[0] = { hands, discard: cards[cursor]! };
+  layouts[0] = { hands, discards: cards.slice(cursor) };
   return {
     ...state,
     layouts,
@@ -410,10 +413,15 @@ export function arrangementReducer(state: ArrangementState, action: ArrangementA
     return {
       ...state,
       handsByPlayer: [
-        [...arrangement.hands.flat(), arrangement.discard],
+        [...arrangement.hands.flat(), ...arrangement.discards],
         ...state.handsByPlayer.slice(1),
       ],
     };
+  }
+  if (state.status === 'arranging' && action.type === 'restore') {
+    // Undo: put back the human's earlier card order.
+    if (action.cards.length !== state.handsByPlayer[0]!.length) return state;
+    return { ...state, handsByPlayer: [[...action.cards], ...state.handsByPlayer.slice(1)] };
   }
   if (state.status === 'arranging' && action.type === 'submit') return finishArrangement(state);
   if (state.status === 'arranging' && action.type === 'timeout') {
@@ -426,7 +434,7 @@ export function arrangementReducer(state: ArrangementState, action: ArrangementA
     const suggestedState = {
       ...state,
       handsByPlayer: [
-        [...arrangement.hands.flat(), arrangement.discard],
+        [...arrangement.hands.flat(), ...arrangement.discards],
         ...state.handsByPlayer.slice(1),
       ],
     };

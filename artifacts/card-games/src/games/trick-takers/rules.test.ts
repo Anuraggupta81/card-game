@@ -13,12 +13,12 @@ import {
 } from './rules';
 
 describe('7–8 and 3–2–5 shared rules', () => {
-  it('uses a 30-card deck, makes both Sevens trump, and ranks the Sevens first', () => {
+  it('uses a 30-card deck and treats the Sevens as ordinary cards, ranked Ace down to 8 in trump', () => {
     expect(deck30()).toHaveLength(30);
-    expect(effectiveSuit({ suit: 'H', rank: 7 }, 'D')).toBe('D');
-    expect(effectiveSuit({ suit: 'S', rank: 7 }, 'D')).toBe('D');
-    expect(trumpStrength({ suit: 'H', rank: 7 }, 'D')).toBeGreaterThan(trumpStrength({ suit: 'S', rank: 7 }, 'D'));
-    expect(trumpStrength({ suit: 'S', rank: 7 }, 'D')).toBeGreaterThan(trumpStrength({ suit: 'D', rank: 14 }, 'D'));
+    expect(effectiveSuit({ suit: 'H', rank: 7 }, 'D')).toBe('H');
+    expect(effectiveSuit({ suit: 'S', rank: 7 }, 'D')).toBe('S');
+    expect(trumpStrength({ suit: 'H', rank: 7 }, 'D')).toBe(7);
+    expect(trumpStrength({ suit: 'D', rank: 14 }, 'D')).toBeGreaterThan(trumpStrength({ suit: 'H', rank: 7 }, 'D'));
   });
 
   it('calculates 7–8 tie results at exactly seven and eight tricks', () => {
@@ -43,9 +43,10 @@ describe('7–8 and 3–2–5 shared rules', () => {
     expect(createTrickGame('3-2-5', 42, 'medium', false, 3, 0, [4, 3, 3]).pulls).toEqual([]);
   });
 
-  it('requires either Seven as trump when trump is led', () => {
+  it('does not treat the Sevens as trumps in the 3–2–5 base game', () => {
     const state = createTrickGame('3-2-5', 4);
     const playing = trickGameReducer(state, { type: 'call-trump', suit: 'D' });
+    // Diamonds are led. The Seven of Spades is not a trump here, so the player must follow with the diamond.
     const forced = {
       ...playing,
       currentPlayer: 1,
@@ -53,38 +54,41 @@ describe('7–8 and 3–2–5 shared rules', () => {
       hands: [
         playing.hands[0]!,
         [
-          { suit: 'H' as const, rank: 7 as const },
           { suit: 'S' as const, rank: 7 as const },
+          { suit: 'D' as const, rank: 9 as const },
           { suit: 'H' as const, rank: 8 as const },
         ],
         playing.hands[2]!,
       ],
     };
-    expect(legalTrickCards(forced)).toEqual([
-      { suit: 'H', rank: 7 },
-      { suit: 'S', rank: 7 },
-    ]);
+    expect(legalTrickCards(forced, 1)).toEqual([{ suit: 'D', rank: 9 }]);
   });
 
-  it('shows 15-card stacks and reveals covered cards after a completed trick', () => {
+  it('deals all 15 cards of 7–8 into one hand, every card playable under follow-suit', () => {
     let state = createTrickGame('7-8', 12);
     expect(state.callHands.map((hand) => hand.length)).toEqual([5, 5]);
     state = trickGameReducer(state, { type: 'call-trump', suit: 'H' });
-    expect(state.stacks.map((playerStacks) => playerStacks.length)).toEqual([5, 5]);
-    expect(state.stacks.flat().every((stack) => stack.cards.length === 3 && stack.revealedTop)).toBe(true);
+    expect(state.hands.map((hand) => hand.length)).toEqual([15, 15]);
+    expect(state.stacks.every((playerStacks) => playerStacks.length === 0)).toBe(true);
 
-    const card = legalTrickCards(state)[0]!;
-    const firstStack = state.stacks[0]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === card.suit && item.rank === card.rank));
-    state = trickGameReducer(state, { type: 'play-card', card, stackIndex: firstStack });
-    expect(state.stacks[0]![firstStack]!.cards).toHaveLength(2);
-    expect(state.stacks[0]![firstStack]!.revealedTop).toBe(false);
-    const response = legalTrickCards(state)[0]!;
-    const responseStack = state.stacks[1]!.findIndex((stack) => stack.revealedTop && stack.cards.some((item) => item.suit === response.suit && item.rank === response.rank));
-    state = trickGameReducer(state, { type: 'play-card', card: response, stackIndex: responseStack });
+    // The non-dealer leads. Leading, any card can be played.
+    const lead = state.currentPlayer;
+    expect(lead).toBe(1);
+    expect(legalTrickCards(state, lead)).toHaveLength(15);
+    const card = state.hands[lead]![0]!;
+    state = trickGameReducer(state, { type: 'play-card', card });
+    expect(state.hands[lead]).toHaveLength(14);
+
+    // The dealer must follow the led suit if able; otherwise any card is legal.
+    const legal = legalTrickCards(state, 0);
+    const led = state.trick[0]!.card;
+    const holdsLedSuit = state.hands[0]!.some((item) => item.suit === led.suit);
+    expect(legal.every((item) => (holdsLedSuit ? item.suit === led.suit : true))).toBe(true);
+    expect(legal.length).toBeGreaterThan(0);
+    const response = legal[0]!;
+    state = trickGameReducer(state, { type: 'play-card', card: response });
     expect(state.tricksCompleted).toBe(1);
-    expect(state.stacks.flat().filter((stack) => stack.cards.length > 0).every((stack) => stack.revealedTop)).toBe(true);
   });
-
   it('follows the counter-clockwise order in 3–2–5', () => {
     let state = createTrickGame('3-2-5', 8, 'easy', false, 2, 0);
     state = trickGameReducer(state, { type: 'call-trump', suit: 'S' });

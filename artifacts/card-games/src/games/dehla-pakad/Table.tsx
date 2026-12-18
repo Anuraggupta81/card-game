@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
-import { suitSymbol, type Card } from '@/src/core/cards';
+import { suitLabel, suitSymbol, type Card } from '@/src/core/cards';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
@@ -243,7 +243,7 @@ export default function DehlaPakadTable() {
             <View style={styles.trumpRow}>
               <Feather name="flag" size={14} color={colors.primary} />
               <Text style={[styles.trumpText, { color: colors.foreground }]}>
-                {state.trump ? `${suitSymbol(state.trump)} ${state.trump} trump` : 'No trump yet'}
+                {state.trump ? `${suitLabel(state.trump)} trump` : 'No trump yet'}
               </Text>
             </View>
             <Text style={[styles.centerSub, { color: colors.mutedForeground }]}>

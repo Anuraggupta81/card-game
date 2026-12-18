@@ -116,9 +116,10 @@ export function chooseTrickAction(
 
   if (state.game === '7-8') {
     const stackIndex = state.stacks[player]!.findIndex((stack) =>
-      stack.revealedTop && stack.cards.length > 0 && stack.cards[stack.cards.length - 1]!.suit === card.suit && stack.cards[stack.cards.length - 1]!.rank === card.rank,
+      stack.cards.some((item) => item.suit === card.suit && item.rank === card.rank),
     );
-    return stackIndex < 0 ? null : { type: 'play-card', card, stackIndex };
+    // A card that is not a stack top is played from the hand.
+    return stackIndex < 0 ? { type: 'play-card', card } : { type: 'play-card', card, stackIndex };
   }
   return { type: 'play-card', card };
 }

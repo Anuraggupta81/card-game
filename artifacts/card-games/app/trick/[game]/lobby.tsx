@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { SeoHeading } from '@/src/seo/SeoHeading';
-import { DEFAULT_SETTINGS, loadSettings, type AppSettings } from '@/src/storage';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '@/src/storage';
 import TwentyNineLobby from '@/src/games/29/Lobby';
 import DehlaPakadLobby from '@/src/games/dehla-pakad/Lobby';
 import { SeoHead } from '@/src/seo/SeoHead';
@@ -41,6 +41,25 @@ export default function TrickLobby() {
   }, []);
 
   const pulling = game === '7-8' ? settings.pulling78 : settings.pulling325;
+  const update = (patch: Partial<AppSettings>) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    void saveSettings(next);
+  };
+  const choice = (label: string, selected: boolean, onPress: () => void, testID: string) => (
+    <Pressable
+      key={label}
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.choice, { borderColor: selected ? colors.gold : colors.border, backgroundColor: selected ? colors.feltLight : 'transparent' }]}
+    >
+      <Text style={[styles.choiceText, { color: selected ? colors.foreground : colors.mutedForeground }]}>{label}</Text>
+      {selected && <Feather name="check" size={15} color={colors.gold} />}
+    </Pressable>
+  );
   if (params.game === '29') return <TwentyNineLobby />;
   if (params.game === 'dehla-pakad') return <DehlaPakadLobby />;
   const start = () => router.push({
@@ -71,27 +90,29 @@ export default function TrickLobby() {
           </Text>
         </View>
 
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Bot difficulty</Text>
+          <View style={styles.choiceRow}>
+            {(['easy', 'medium', 'hard'] as const).map((difficulty) =>
+              choice(difficulty[0]!.toUpperCase() + difficulty.slice(1), settings.difficulty === difficulty, () => update({ difficulty }), `difficulty-${difficulty}`),
+            )}
+          </View>
+        </View>
+
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Match length</Text>
+          <View style={[styles.stepper, { borderColor: colors.border, backgroundColor: colors.feltLight }]}>
+            <Pressable testID="rounds-decrease" accessibilityRole="button" accessibilityLabel="Fewer deals" onPress={() => update({ rounds: Math.max(1, settings.rounds - 1) })} style={styles.stepButton}>
+              <Feather name="minus" size={18} color={colors.foreground} />
+            </Pressable>
+            <Text style={[styles.roundValue, { color: colors.foreground }]}>{settings.rounds} {settings.rounds === 1 ? 'deal' : 'deals'}</Text>
+            <Pressable testID="rounds-increase" accessibilityRole="button" accessibilityLabel="More deals" onPress={() => update({ rounds: Math.min(10, settings.rounds + 1) })} style={styles.stepButton}>
+              <Feather name="plus" size={18} color={colors.foreground} />
+            </Pressable>
+          </View>
+        </View>
+
         <View style={[styles.settingsCard, { backgroundColor: colors.feltLight, borderColor: colors.border }]}>
-          <View style={styles.infoRow}>
-            <View style={[styles.icon, { backgroundColor: colors.gold }]}>
-              <Feather name="shuffle" size={16} color={colors.primaryForeground} />
-            </View>
-            <View style={styles.infoCopy}>
-              <Text style={[styles.infoTitle, { color: colors.foreground }]}>Bot difficulty</Text>
-              <Text style={[styles.infoSub, { color: colors.mutedForeground }]}>{settings.difficulty[0]!.toUpperCase() + settings.difficulty.slice(1)} · play stays on this device</Text>
-            </View>
-          </View>
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <View style={styles.infoRow}>
-            <View style={[styles.icon, { backgroundColor: colors.gold }]}>
-              <Feather name="repeat" size={16} color={colors.primaryForeground} />
-            </View>
-            <View style={styles.infoCopy}>
-              <Text style={[styles.infoTitle, { color: colors.foreground }]}>Match length</Text>
-              <Text style={[styles.infoSub, { color: colors.mutedForeground }]}>{settings.rounds} {settings.rounds === 1 ? 'deal' : 'deals'} · dealer rotates each deal</Text>
-            </View>
-          </View>
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.infoRow}>
             <View style={[styles.icon, { backgroundColor: colors.gold }]}>
               <Feather name="refresh-cw" size={16} color={colors.primaryForeground} />
@@ -143,4 +164,11 @@ const styles = StyleSheet.create({
   rulesLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: -17 },
   rulesText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
   pressed: { opacity: 0.82 },
+  sectionTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 14, marginBottom: 10 },
+  choiceRow: { flexDirection: 'row', gap: 8 },
+  choice: { minHeight: 45, flex: 1, borderWidth: 1, borderRadius: 13, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  choiceText: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
+  stepper: { minHeight: 56, borderWidth: 1, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  stepButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  roundValue: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
 });

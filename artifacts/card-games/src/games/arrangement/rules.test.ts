@@ -50,7 +50,7 @@ describe('Patti arrangement rules', () => {
     const arrangement = suggestArrangement(cards, spec);
     expect(validateArrangement(cards, arrangement, spec)).toBe(true);
     expect(arrangement.hands.map((hand) => hand.length)).toEqual(spec.handSizes);
-    expect(arrangement.discard).toBeDefined();
+    expect(arrangement.discards).toHaveLength(spec.cardCount - spec.handSizes.reduce((sum, size) => sum + size, 0));
     const random = randomArrangement(cards, spec, 91);
     expect(arrangementScore(arrangement)).toBeGreaterThanOrEqual(arrangementScore(random));
   });
@@ -60,7 +60,7 @@ describe('Patti arrangement rules', () => {
     const cards = full52().slice(0, 13);
     const good = suggestArrangement(cards, spec);
     expect(validateArrangement(cards, good, spec)).toBe(true);
-    expect(validateArrangement(cards, { ...good, discard: good.hands[0]![0]! }, spec)).toBe(false);
+    expect(validateArrangement(cards, { ...good, discards: [good.hands[0]![0]!] }, spec)).toBe(false);
     expect(validateArrangement(cards, { ...good, hands: good.hands.slice(1) }, spec)).toBe(false);
   });
 
@@ -77,16 +77,16 @@ describe('Patti arrangement rules', () => {
       { suit: 'D' as const, rank: 6 as const },
     ];
     const layouts = [
-      { hands: [sameHand, sameHand, sameHand, sameHand], discard: { suit: 'C' as const, rank: 2 as const } },
-      { hands: [sameHand, weakHand, weakHand, weakHand], discard: { suit: 'C' as const, rank: 3 as const } },
-      { hands: [weakHand, weakHand, weakHand, weakHand], discard: { suit: 'C' as const, rank: 4 as const } },
-      { hands: [weakHand, weakHand, weakHand, weakHand], discard: { suit: 'C' as const, rank: 5 as const } },
+      { hands: [sameHand, sameHand, sameHand, sameHand], discards: [{ suit: 'C' as const, rank: 2 as const }] },
+      { hands: [sameHand, weakHand, weakHand, weakHand], discards: [{ suit: 'C' as const, rank: 3 as const }] },
+      { hands: [weakHand, weakHand, weakHand, weakHand], discards: [{ suit: 'C' as const, rank: 4 as const }] },
+      { hands: [weakHand, weakHand, weakHand, weakHand], discards: [{ suit: 'C' as const, rank: 5 as const }] },
     ];
     expect(scoreArrangements(layouts, spec)).toEqual([4, 1, 0, 0]);
     const cleanSweep = [
       layouts[0]!,
       ...layouts.slice(2),
-      { hands: [weakHand, weakHand, weakHand, weakHand], discard: { suit: 'C' as const, rank: 6 as const } },
+      { hands: [weakHand, weakHand, weakHand, weakHand], discards: [{ suit: 'C' as const, rank: 6 as const }] },
     ];
     expect(scoreArrangements(cleanSweep, spec)).toEqual([7, 0, 0, 0]);
   });

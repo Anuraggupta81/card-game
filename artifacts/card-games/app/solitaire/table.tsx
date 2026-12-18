@@ -33,10 +33,11 @@ import {
   updateGameStats,
   type AppSettings,
 } from '@/src/storage';
-import { isRed, rankLabel, suitSymbol, type Card, type Suit } from '@/src/core/cards';
+import { isRed, rankLabel, suitLabel, suitSymbol, type Card, type Suit } from '@/src/core/cards';
 import {
   canPlaceOnFoundation,
   createSolitaireGame,
+  legalMoves,
   solitaireReducer,
   type MoveDestination,
   type MoveSource,
@@ -50,6 +51,8 @@ type Selection = {
   count: number;
 };
 type Rect = { x: number; y: number; width: number; height: number };
+// How far a dragged card moved from its resting place inside its column.
+type DragOffset = { dx: number; dy: number; originTop: number };
 
 function AudioCue({
   enabled,
@@ -109,7 +112,7 @@ function CardFace({
       </View>
     );
   }
-  const color = isRed(card.suit) ? colors.redSuit : colors.cardForeground;
+  const color = isRed(card.suit) ? colors.redSuit : '#1A1A1A';
   return (
     <View
       style={[
@@ -117,7 +120,7 @@ function CardFace({
         {
           width,
           height,
-          backgroundColor: colors.card,
+          backgroundColor: colors.cream,
           borderColor: selected ? colors.gold : colors.cream,
           borderWidth: selected ? 2 : 1,
         },
@@ -141,6 +144,7 @@ function DraggableCard({
   zIndex = 2,
   testID,
   onTap,
+  onDoubleTap,
   onDrop,
 }: {
   card: Card;
@@ -153,19 +157,39 @@ function DraggableCard({
   zIndex?: number;
   testID: string;
   onTap: () => void;
-  onDrop: (x: number, y: number) => void;
+  onDoubleTap?: () => void;
+  onDrop: (x: number, y: number, offset: DragOffset) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const lastTapAt = useRef(0);
   const responder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          Math.abs(gesture.dx) + Math.abs(gesture.dy) > 7,
+        // Claim the press on touch/mouse down (capture phase), so the card owns the gesture
+        // even when the pointer leaves the card on the first move. Short presses become taps.
+        onStartShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_event, gesture) => pan.setValue({ x: gesture.dx, y: gesture.dy }),
         onPanResponderRelease: (_event, gesture) => {
-          onDrop(gesture.moveX, gesture.moveY);
+          if (Math.abs(gesture.dx) + Math.abs(gesture.dy) <= 7) {
+            pan.setValue({ x: 0, y: 0 });
+            const now = Date.now();
+            if (onDoubleTap && now - lastTapAt.current < 350) {
+              // Second tap in quick succession: send the card to its best legal place.
+              lastTapAt.current = 0;
+              onDoubleTap();
+            } else {
+              lastTapAt.current = now;
+              onTap();
+            }
+            return;
+          }
+          onDrop(gesture.moveX, gesture.moveY, {
+            dx: gesture.dx,
+            dy: gesture.dy,
+            originTop: typeof style?.top === 'number' ? style.top : 0,
+          });
           if (reduceMotion) {
             pan.setValue({ x: 0, y: 0 });
           } else {
@@ -180,7 +204,7 @@ function DraggableCard({
           }
         },
       }),
-    [onDrop, pan, reduceMotion],
+    [onDrop, onTap, onDoubleTap, pan, reduceMotion],
   );
   return (
     <Animated.View
@@ -189,7 +213,7 @@ function DraggableCard({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Move ${rankLabel(card.rank)} ${suitSymbol(card.suit)}`}
+        accessibilityLabel={`Move ${rankLabel(card.rank)} of ${suitLabel(card.suit)}`}
         accessibilityState={{ selected }}
         testID={testID}
         onPress={onTap}
@@ -319,6 +343,26 @@ export default function SolitaireTableScreen() {
     [state, tryFoundation],
   );
 
+  // Double-tap: move the card (or run) to the foundation if legal, otherwise to the first legal column.
+  const autoPlace = useCallback(
+    (source: MoveSource, count: number) => {
+      if (!state) return;
+      const candidates = legalMoves(state).flatMap((action) =>
+        action.type === 'move' && action.move.count === count &&
+        JSON.stringify(action.move.source) === JSON.stringify(source)
+          ? [action.move]
+          : [],
+      );
+      const best = candidates.find((candidate) => candidate.destination === 'foundation') ?? candidates[0];
+      if (!best) {
+        setHintText('No legal place for that card yet.');
+        return;
+      }
+      move(best);
+    },
+    [move, state],
+  );
+
   const tapColumn = (columnIndex: number) => {
     if (!selection) return;
     move({
@@ -349,7 +393,7 @@ export default function SolitaireTableScreen() {
   };
 
   const checkDrop = useCallback(
-    async (source: MoveSource, count: number, x: number, y: number) => {
+    async (source: MoveSource, count: number, x: number, y: number, offset: DragOffset | null) => {
       if (!state) return;
       const zones: Array<{ rect: Rect | null; destination: MoveDestination }> = [];
       const measurements = await Promise.all([
@@ -370,7 +414,37 @@ export default function SolitaireTableScreen() {
       ]);
       measurements.slice(0, 7).forEach((rect, index) => zones.push({ rect, destination: { column: index } }));
       measurements.slice(7).forEach((rect, index) => zones.push({ rect, destination: 'foundation' }));
-      const target = zones.find(({ rect }) => rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
+      // Where the dragged card currently sits on screen: its column's top-left, moved by the drag.
+      const sourceRect = typeof source === 'object' && 'column' in source ? measurements[source.column] ?? null : null;
+      const draggedRect: Rect | null =
+        offset && sourceRect
+          ? {
+              x: sourceRect.x + offset.dx,
+              y: sourceRect.y + offset.originTop + offset.dy,
+              width: sourceRect.width,
+              height: cardHeight,
+            }
+          : null;
+      const containsPoint = ({ rect }: { rect: Rect | null }) =>
+        Boolean(rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
+      // Prefer the zone under the pointer. Otherwise use the zone the dragged card overlaps most.
+      const overlapArea = ({ rect }: { rect: Rect | null }) => {
+        if (!rect || !draggedRect) return 0;
+        const width = Math.min(rect.x + rect.width, draggedRect.x + draggedRect.width) - Math.max(rect.x, draggedRect.x);
+        const height = Math.min(rect.y + rect.height, draggedRect.y + draggedRect.height) - Math.max(rect.y, draggedRect.y);
+        return width > 0 && height > 0 ? width * height : 0;
+      };
+      let target = zones.find(containsPoint);
+      if (!target) {
+        const best = zones.reduce<{ zone: (typeof zones)[number] | undefined; area: number }>(
+          (current, zone) => {
+            const area = overlapArea(zone);
+            return area > current.area ? { zone, area } : current;
+          },
+          { zone: undefined, area: 0 },
+        );
+        target = best.zone;
+      }
       if (!target) return;
 
       if (target.destination === 'foundation') {
@@ -510,7 +584,8 @@ export default function SolitaireTableScreen() {
                   colors={colors}
                   testID="waste-card"
                   onTap={chooseWaste}
-                  onDrop={(x, y) => void checkDrop('waste', 1, x, y)}
+                  onDoubleTap={() => autoPlace('waste', 1)}
+                  onDrop={(x, y, offset) => void checkDrop('waste', 1, x, y, offset)}
                 />
               ) : <View style={[styles.emptySlot, { width: cardWidth, height: cardHeight, borderColor: colors.border }]} />}
               <Text style={[styles.pileCount, { color: colors.mutedForeground }]}>{state.waste.length}</Text>
@@ -605,7 +680,8 @@ export default function SolitaireTableScreen() {
                       style={{ position: 'absolute', top, left: 0 }}
                       zIndex={cardIndex + 1}
                       onTap={() => chooseTableau(columnIndex, cardIndex)}
-                      onDrop={(x, y) => void checkDrop({ column: columnIndex }, column.length - cardIndex, x, y)}
+                      onDoubleTap={() => autoPlace({ column: columnIndex }, column.length - cardIndex)}
+                      onDrop={(x, y, offset) => void checkDrop({ column: columnIndex }, column.length - cardIndex, x, y, offset)}
                     />
                   );
                 })}

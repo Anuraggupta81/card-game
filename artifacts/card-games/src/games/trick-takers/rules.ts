@@ -66,23 +66,25 @@ export function targetOrder(game: TrickGameId, dealer: number): number[] {
   return targets;
 }
 
+/** 7-8: the non-dealer calls trump (Pagat). 3-2-5: the dealer-right player calls. */
 export function trumpCaller(game: TrickGameId, dealer: number): number {
-  return game === '7-8' ? dealer : (dealer + 1) % 3;
+  return game === '7-8' ? (dealer + 1) % 2 : (dealer + 1) % 3;
 }
 
-export function effectiveSuit(card: Card, trump: Suit | null): Suit {
-  return card.rank === 7 && trump !== null ? trump : card.suit;
+/** Sevens are ordinary cards: only the chosen trump suit is trump, ranked Ace down to 8. */
+export function effectiveSuit(card: Card, trump: Suit | null, sevensTrump = false): Suit {
+  return sevensTrump && card.rank === 7 && trump !== null ? trump : card.suit;
 }
 
-export function trumpStrength(card: Card, trump: Suit | null): number {
-  if (card.rank === 7 && card.suit === 'H') return 100;
-  if (card.rank === 7 && card.suit === 'S') return 99;
+export function trumpStrength(card: Card, trump: Suit | null, sevensTrump = false): number {
+  if (sevensTrump && card.rank === 7 && card.suit === 'H') return 100;
+  if (sevensTrump && card.rank === 7 && card.suit === 'S') return 99;
   return card.rank;
 }
 
-export function cardPower(card: Card, trump: Suit | null): number {
-  return trump !== null && effectiveSuit(card, trump) === trump
-    ? trumpStrength(card, trump)
+export function cardPower(card: Card, trump: Suit | null, sevensTrump = false): number {
+  return trump !== null && effectiveSuit(card, trump, sevensTrump) === trump
+    ? trumpStrength(card, trump, sevensTrump)
     : card.rank;
 }
 
@@ -110,6 +112,13 @@ export function scoreTrickDeal(
   tricksTaken: readonly number[],
   targets: readonly number[],
 ): { scores: number[]; winner: number | null } {
+  if (game === '3-2-5') {
+    // Pagat: one point per trick taken. Quotas only decide pulling. The most tricks wins the deal.
+    const scores = [...tricksTaken];
+    const top = Math.max(...scores);
+    const leaders = scores.flatMap((score, player) => (score === top ? [player] : []));
+    return { scores, winner: leaders.length === 1 ? leaders[0]! : null };
+  }
   const scores = tricksTaken.map((tricks, player) => tricks - targets[player]!);
   if (scores.every((score) => score === 0)) return { scores, winner: null };
   const winner = game === '7-8'
@@ -137,10 +146,11 @@ function applyPulls(
   return hands;
 }
 
-function stacksFromHand(hand: readonly Card[]): TableStack[] {
-  if (hand.length !== 15) throw new Error('7–8 table stacks require exactly 15 cards per player.');
+/** 7-8 table stacks (Pagat): five stacks of two cards, the top one face up. Each stack is [covered, top]. */
+function stacksFromTen(cards: readonly Card[]): TableStack[] {
+  if (cards.length !== 10) throw new Error('7–8 table stacks require exactly 10 cards per player.');
   return Array.from({ length: 5 }, (_, index) => ({
-    cards: hand.slice(index * 3, index * 3 + 3),
+    cards: cards.slice(index * 2, index * 2 + 2),
     revealedTop: true,
   }));
 }
@@ -226,21 +236,17 @@ export function createTrickGame(
 
 export function legalTrickCards(state: TrickGameState, player = state.currentPlayer): Card[] {
   if (state.stage !== 'playing' || player !== state.currentPlayer) return [];
-  const options = state.game === '7-8'
-    ? state.stacks[player]!
-      .filter((stack) => stack.revealedTop && stack.cards.length > 0)
-      .map((stack) => stack.cards[stack.cards.length - 1]!)
-    : state.hands[player]!;
-  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump) : null;
-  return legalPlays(options, ledSuit, (card) => effectiveSuit(card, state.trump));
+  const options = state.hands[player]!;
+  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, false) : null;
+  return legalPlays(options, ledSuit, (card) => effectiveSuit(card, state.trump, false));
 }
 
-function makeTrumpOrder(trump: Suit) {
-  return (card: Card) => trumpStrength(card, trump);
+function makeTrumpOrder(trump: Suit, sevensTrump: boolean) {
+  return (card: Card) => trumpStrength(card, trump, sevensTrump);
 }
 
-function makeEffectiveSuit(trump: Suit) {
-  return (card: Card) => effectiveSuit(card, trump);
+function makeEffectiveSuit(trump: Suit, sevensTrump: boolean) {
+  return (card: Card) => effectiveSuit(card, trump, sevensTrump);
 }
 
 function finishDeal(state: TrickGameState, tricksTaken: number[]): TrickGameState {
@@ -266,25 +272,13 @@ function playCard(state: TrickGameState, action: Extract<TrickGameAction, { type
   const player = state.currentPlayer;
   const legal = legalTrickCards(state, player);
   if (!legal.some((card) => sameCard(card, action.card))) return state;
-  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump) : null;
-  const cardSuit = effectiveSuit(action.card, state.trump);
+  const ledSuit = state.trick.length > 0 ? effectiveSuit(state.trick[0]!.card, state.trump, false) : null;
+  const cardSuit = effectiveSuit(action.card, state.trump, false);
   const trick = [...state.trick, { player, card: action.card }];
   const playedCards = [...state.playedCards, action.card];
   const voidSuits = state.voidSuits.map((suits) => [...suits]);
   if (ledSuit !== null && cardSuit !== ledSuit && !voidSuits[player]!.includes(ledSuit)) {
     voidSuits[player]!.push(ledSuit);
-  }
-
-  if (state.game === '7-8') {
-    const stackIndex = action.stackIndex;
-    if (stackIndex === undefined) return state;
-    const stack = state.stacks[player]?.[stackIndex];
-    if (!stack || !stack.revealedTop || !sameCard(stack.cards[stack.cards.length - 1]!, action.card)) return state;
-    const stacks = state.stacks.map((playerStacks) => playerStacks.map((item) => ({ ...item, cards: [...item.cards] })));
-    const playedStack = stacks[player]![stackIndex]!;
-    playedStack.cards.pop();
-    playedStack.revealedTop = false;
-    return completeOrContinue(state, { ...state, stacks, trick, playedCards, voidSuits }, player);
   }
 
   const handIndex = state.hands[player]!.findIndex((card) => sameCard(card, action.card));
@@ -302,28 +296,21 @@ function completeOrContinue(state: TrickGameState, next: TrickGameState, lastPla
       : (lastPlayer + playerCount - 1) % playerCount;
     return { ...next, currentPlayer: nextPlayer };
   }
-  const ledSuit = effectiveSuit(next.trick[0]!.card, next.trump);
+  const ledSuit = effectiveSuit(next.trick[0]!.card, next.trump, false);
   const winnerIndex = trickWinnerIndex(
     next.trick,
     ledSuit,
     next.trump,
-    makeTrumpOrder(next.trump!),
-    makeEffectiveSuit(next.trump!),
+    makeTrumpOrder(next.trump!, false),
+    makeEffectiveSuit(next.trump!, false),
   );
   const winner = next.trick[winnerIndex]!.player;
   const tricksTaken = [...next.tricksTaken];
   tricksTaken[winner] += 1;
   const tricksCompleted = next.tricksCompleted + 1;
   const totalTricks = state.game === '7-8' ? 15 : 10;
-  const stacks = state.game === '7-8'
-    ? next.stacks.map((playerStacks) => playerStacks.map((stack) => ({
-        ...stack,
-        revealedTop: stack.cards.length > 0,
-      })))
-    : next.stacks;
   const completed = {
     ...next,
-    stacks,
     trick: [],
     lastTrick: next.trick,
     trickLeader: winner,
@@ -352,19 +339,21 @@ export function trickGameReducer(state: TrickGameState, action: TrickGameAction)
   }
   if (action.type === 'call-trump' && state.stage === 'call-trump' && state.currentPlayer === state.caller) {
     if (!SUITS.includes(action.suit)) return state;
-    const stacks = state.game === '7-8'
-      ? state.hands.map((hand, player) => stacksFromHand([
-          ...hand,
-          ...state.undealt.slice(player * 10, player * 10 + 10),
-        ]))
-      : state.stacks;
+    // Every card sits in one hand: 3-2-5 deals 10 cards, 7-8 deals 15. There are no stacks.
     const hands = state.game === '3-2-5'
       ? state.hands.map((hand, player) => [
           ...hand,
           ...state.undealt.slice(player * 5, player * 5 + 5),
         ])
-      : state.hands.map(() => []);
-    const startPlayer = state.game === '3-2-5' ? state.caller : state.dealer;
+      : state.game === '7-8'
+        ? state.hands.map((hand, player) => [
+            ...hand,
+            ...state.undealt.slice(player * 10, player * 10 + 10),
+          ])
+        : state.hands.map(() => []);
+    const stacks = state.stacks.map(() => []);
+    // The caller leads the first trick in 7-8 (non-dealer), and in 3-2-5.
+    const startPlayer = state.caller;
     return {
       ...state,
       stage: 'playing',
@@ -374,7 +363,8 @@ export function trickGameReducer(state: TrickGameState, action: TrickGameAction)
       undealt: [],
       currentPlayer: startPlayer,
       trickLeader: startPlayer,
-      lastMessage: `Trump is ${action.suit}. Player ${startPlayer + 1} leads.`,
+      // The trump suit stays hidden until the deal ends.
+      lastMessage: `Player ${startPlayer + 1} leads.`,
     };
   }
   if (action.type === 'play-card' && state.stage === 'playing') return playCard(state, action);

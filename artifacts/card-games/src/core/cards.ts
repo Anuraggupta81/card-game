@@ -58,6 +58,19 @@ export function rankLabel(rank: Rank): string {
   return String(rank);
 }
 
+/** Full suit names, as shown on screen. */
+export const SUIT_FULL_NAMES: Record<Suit, string> = {
+  S: 'Spades',
+  H: 'Hearts',
+  D: 'Diamonds',
+  C: 'Clubs',
+};
+
+/** Full name with its symbol, e.g. "Spades (♠)". */
+export function suitLabel(suit: Suit): string {
+  return `${SUIT_FULL_NAMES[suit]} (${suitSymbol(suit)})`;
+}
+
 export function suitSymbol(suit: Suit): string {
   const symbols: Record<Suit, string> = {
     S: '♠',

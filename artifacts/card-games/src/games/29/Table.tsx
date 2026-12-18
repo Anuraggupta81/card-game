@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -44,6 +44,14 @@ function difficultyFrom(value?: string | string[]): PartnershipDifficulty {
 export function generateMetadata() {
   return createSeoMetadata('/trick/29/table');
 }
+
+/** One portrait per seat, in seat order. */
+const PLAYER_IMAGES = [
+  require('../../../assets/images/avatars/avatar-1.png'),
+  require('../../../assets/images/avatars/avatar-2.png'),
+  require('../../../assets/images/avatars/avatar-3.png'),
+  require('../../../assets/images/avatars/avatar-4.png'),
+];
 
 export default function TwentyNineTable() {
   const colors = useColors();
@@ -167,6 +175,7 @@ export default function TwentyNineTable() {
       >
         <View style={styles.seatHeading}>
           <View style={styles.seatNameLine}>
+            <Image source={PLAYER_IMAGES[player % PLAYER_IMAGES.length]} style={styles.seatAvatar} accessibilityIgnoresInvertColors />
             <Text style={[styles.seatName, { color: colors.foreground }]}>{TWENTY_NINE_SEATS[player]}</Text>
             {isActive(player) && <View style={[styles.activeDot, { backgroundColor: colors.success }]} />}
           </View>
@@ -488,6 +497,7 @@ const styles = StyleSheet.create({
   seatHeading: { gap: 2 },
   seatNameLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   seatName: { fontFamily: 'Inter_700Bold', fontSize: 11 },
+  seatAvatar: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: '#2D4A3C' },
   activeDot: { width: 7, height: 7, borderRadius: 4 },
   seatRole: { fontFamily: 'Inter_500Medium', fontSize: 8 },
   seatMeta: { fontFamily: 'Inter_400Regular', fontSize: 8, lineHeight: 12 },
