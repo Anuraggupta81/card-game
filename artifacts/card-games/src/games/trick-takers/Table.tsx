@@ -128,6 +128,15 @@ export default function TrickTable() {
   const isCalling = state.stage === 'call-trump' && state.currentPlayer === 0;
   const isPlaying = state.stage === 'playing' && state.currentPlayer === 0;
   const legalCards = isPlaying ? legalTrickCards(state, 0) : [];
+  /** Tapping a card that cannot be played now explains why. */
+  const notPlayable = (card: { suit: Suit; rank: number }) => {
+    if (state.stage !== 'playing') return undefined;
+    if (!isPlaying) return () => setCardHint('Wait for your turn.');
+    if (isLegal(card)) return undefined;
+    const led = state.trick[0]?.card;
+    if (!led) return undefined;
+    return () => setCardHint(`You must follow ${suitName(effectiveSuit(led, state.trump, state.game === '7-8'))}. Play a card of that suit, or a trump if you have none.`);
+  };
   const isLegal = (card: { suit: Suit; rank: number }) =>
     legalCards.some((item) => item.suit === card.suit && item.rank === card.rank);
 
@@ -150,11 +159,7 @@ export default function TrickTable() {
                       key={`hand-${card.suit}${card.rank}`}
                       card={card}
                       small
-                      onPress={isPlaying && isLegal(card)
-                        ? () => dispatch({ type: 'play-card', card })
-                        : isPlaying && state.trick.length > 0 && !isLegal(card)
-                          ? () => setCardHint(`You must follow ${suitName(effectiveSuit(state.trick[0]!.card, state.trump, state.game === '7-8'))}. Play a card of that suit, or a trump if you have none.`)
-                          : undefined}
+                      onPress={isPlaying && isLegal(card) ? () => dispatch({ type: 'play-card', card }) : notPlayable(card)}
                       testID={`trick-hand-${player}-${index}`}
                     />
                   ))
@@ -175,7 +180,7 @@ export default function TrickTable() {
                         card={card}
                         hidden={!showFaces}
                         small
-                        onPress={canPlay ? () => dispatch({ type: 'play-card', card, stackIndex }) : undefined}
+                        onPress={canPlay ? () => dispatch({ type: 'play-card', card, stackIndex }) : notPlayable(card)}
                         testID={`trick-stack-${player}-${stackIndex}-${displayIndex}`}
                       />
                     </View>
