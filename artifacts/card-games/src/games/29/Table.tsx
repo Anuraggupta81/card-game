@@ -331,7 +331,7 @@ export default function TwentyNineTable() {
           <View style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Choose your contract</Text>
             <Text style={[styles.instruction, { color: colors.mutedForeground }]}>
-              {state.highestBid === null ? 'Call from 16 to 28 points, or pass.' : `Current contract ${state.highestBid}. Choose higher or pass.`}
+              {state.highestBid === null || state.bidder === null ? 'Call from 16 to 28 points, or pass.' : `${TWENTY_NINE_SEATS[state.bidder]} has the highest contract at ${state.highestBid}. Choose higher or pass.`}
             </Text>
             <View style={styles.contractSelector}>
               <Pressable
