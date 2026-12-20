@@ -55,13 +55,12 @@ const PLAYER_IMAGES = [
 ];
 
 /**
- * The trump card: a card-sized tile showing the trump suit. Face down until trump is revealed;
- * the player who set trump sees the suit as a private card before then.
+ * The trump card: a card-sized tile showing the trump suit. Face down until trump is revealed.
  */
-function TrumpCard({ suit, revealed, privateToYou }: { suit: Suit | null; revealed: boolean; privateToYou: boolean }) {
+function TrumpCard({ suit, revealed }: { suit: Suit | null; revealed: boolean }) {
   const colors = useColors();
   if (suit === null) return null;
-  const showFace = revealed || privateToYou;
+  const showFace = revealed;
   const red = suit === 'H' || suit === 'D';
   return (
     <View style={styles.trumpCardWrap}>
@@ -69,7 +68,6 @@ function TrumpCard({ suit, revealed, privateToYou }: { suit: Suit | null; reveal
       {showFace ? (
         <View testID="29-trump-card" style={styles.trumpCardFace}>
           <Text style={[styles.trumpCardSuit, { color: red ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(suit)}</Text>
-          <Text style={styles.trumpCardName}>{revealed ? 'revealed' : 'private'}</Text>
         </View>
       ) : (
         <View testID="29-trump-card" style={[styles.trumpCardFace, { backgroundColor: colors.cardBackNavy, borderColor: colors.cream }]}>
@@ -247,12 +245,11 @@ export default function TwentyNineTable() {
             </Text>
             {state.trump !== null && (
               <Text testID="29-trump" style={[styles.cornerText, { color: colors.gold }]}>
-                {state.trumpRevealed || state.bidder === 0
-                  ? `Trump: ${suitLabel(state.trump)}${state.trumpRevealed ? '' : ' (private)'}`
-                  : 'Trump: hidden'}
+                {state.trumpRevealed ? `Trump: ${suitLabel(state.trump)}` : 'Trump: hidden'}
               </Text>
             )}
           </View>
+          <TrumpCard suit={state.trump} revealed={state.trumpRevealed} />
           <View style={styles.cornerRight}>
             <Text testID="29-our-point" style={[styles.cornerText, { color: colors.foreground }]}>Our Point: {state.teamScores[0]}</Text>
             <Text testID="29-their-point" style={[styles.cornerText, { color: colors.foreground }]}>Their Point: {state.teamScores[1]}</Text>
@@ -277,7 +274,6 @@ export default function TwentyNineTable() {
                         : 'Contract'}
             </Text>
             <Text testID="29-last-action" accessibilityLiveRegion="polite" style={[styles.centerSub, styles.lastAction, { color: state.stage === 'auction' || state.stage === 'choose-trump' ? colors.gold : colors.mutedForeground }]}>{state.lastMessage}</Text>
-            <TrumpCard suit={state.trump} revealed={state.trumpRevealed} privateToYou={state.bidder === 0} />
             {(state.stage === 'deal-complete' || state.stage === 'match-complete') && (
               <Text testID="29-deal-points" style={[styles.centerSub, styles.lastAction, { color: colors.gold }]}>
                 {`Team 1: ${state.teamCardPoints[0]} card points · Team 2: ${state.teamCardPoints[1]} card points`}
@@ -575,8 +571,8 @@ const styles = StyleSheet.create({
   lastAction: { fontFamily: 'Inter_700Bold', fontSize: 15, textAlign: 'center' },
   trumpCardWrap: { alignItems: 'center', gap: 3 },
   trumpCardLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
-  trumpCardFace: { width: 52, height: 72, borderRadius: 7, borderWidth: 1, borderColor: '#D0D0D0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  trumpCardSuit: { fontFamily: 'Inter_700Bold', fontSize: 30 },
+  trumpCardFace: { width: 40, height: 56, borderRadius: 7, borderWidth: 1, borderColor: '#D0D0D0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  trumpCardSuit: { fontFamily: 'Inter_700Bold', fontSize: 22 },
   trumpCardName: { fontFamily: 'Inter_400Regular', fontSize: 9, color: '#555555' },
   resultGrid: { flexDirection: 'row', gap: 8 },
   resultTile: { flex: 1, borderRadius: 12, padding: 10, gap: 5 },
