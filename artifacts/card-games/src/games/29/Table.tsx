@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
-import { suitSymbol, type Card, type Suit } from '@/src/core/cards';
+import { suitLabel, suitSymbol, type Card, type Suit } from '@/src/core/cards';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
@@ -216,10 +216,16 @@ export default function TwentyNineTable() {
 
         <View style={styles.cornerRow}>
           <View style={styles.cornerLeft}>
-            <Text style={[styles.cornerText, { color: colors.foreground }]}>Trump Player</Text>
             <Text style={[styles.cornerText, { color: colors.foreground }]}>
-              {state.bidder === null ? 'Not chosen' : `${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
+              {state.bidder === null ? 'Trump not set' : `Trump set by ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
             </Text>
+            {state.trump !== null && (
+              <Text testID="29-trump" style={[styles.cornerText, { color: colors.gold }]}>
+                {state.trumpRevealed || state.bidder === 0
+                  ? `Trump: ${suitLabel(state.trump)}${state.trumpRevealed ? '' : ' (private)'}`
+                  : 'Trump: hidden'}
+              </Text>
+            )}
           </View>
           <View style={styles.cornerRight}>
             <Text testID="29-our-point" style={[styles.cornerText, { color: colors.foreground }]}>Our Point: {state.teamScores[0]}</Text>
