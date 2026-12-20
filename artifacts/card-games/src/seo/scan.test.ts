@@ -23,7 +23,7 @@ describe('SEO route scan', () => {
   const sitemap = createSitemapXml();
 
   it('includes a crawlable rules route for every game in the sitemap', () => {
-    const expected = ['solitaire', 'teen-patti', '13-patti', '17-patti', '7-8', '3-2-5', '29', 'dehla-pakad'];
+    const expected = ['solitaire', 'teen-patti', '13-patti', '17-patti', '7-8', '3-2-5', '29'];
     expect(RULES_ROUTES.map((route) => route.slug)).toEqual(expected);
     for (const slug of expected) {
       expect(sitemap).toContain(`/rules/${slug}`);
@@ -35,7 +35,7 @@ describe('SEO route scan', () => {
   });
 
   it('passes every public route and store listing check', () => {
-    expect(SEO_ROUTES).toHaveLength(27);
+    expect(SEO_ROUTES).toHaveLength(24);
     const results = SEO_ROUTES.map((route) => scanSeoHtml(makePageHtml(route), route, sitemap));
 
     for (const result of results) {

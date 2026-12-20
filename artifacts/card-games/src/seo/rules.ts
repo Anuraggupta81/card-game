@@ -87,17 +87,6 @@ export const RULES_PAGES: RulesPage[] = [
       { heading: 'Scoring', paragraphs: ['If the contract team collects at least its target in card points, it earns one game point; otherwise it loses one. The optional double and redouble house rule changes the result to two or four game points. The optional last-trick rule adds one card point to the final trick. Team scores move in opposite directions, and the match ends when a team reaches +6 or −6.'] },
     ],
   },
-  {
-    slug: 'dehla-pakad',
-    name: 'Dehla Pakad',
-    sections: [
-      { heading: 'Players', paragraphs: ['Four players form two partnerships: South with North, and West with East. Play moves counter-clockwise. The player to the dealer’s right leads.'] },
-      { heading: 'Cards', paragraphs: ['Use a standard 52-card deck. Cards rank from Ace high down to 2. Only the four Tens count toward the hand result.'] },
-      { heading: 'Deal', paragraphs: ['Deal five cards to each player. After trump is set, deal eight more cards to each player, for 13 cards apiece. If all players follow suit for the first five tricks, a played card is selected to set trump before the remaining cards are dealt.'] },
-      { heading: 'Play', paragraphs: ['There is no trump at the start. Follow suit if able. The first player who cannot follow sets the suit they play as trump, and that trump applies to the same trick and the rest of the hand. Tricks stay in a centre pile instead of being collected immediately. Only the same player winning two tricks in a row collects the centre pile; a teammate’s win does not count as the same player. The winner of trick 13 collects any remaining pile.'] },
-      { heading: 'Scoring', paragraphs: ['A team capturing three Tens wins the hand. With the optional house rule, two Tens plus the last trick also wins. Capturing all four Tens or winning seven hands in a row earns a Kot. Choose the number of Kots needed to win the match in the lobby. If the dealer’s team wins a hand, the deal moves to the player on the dealer’s right; otherwise the same dealer deals again.'] },
-    ],
-  },
 ];
 
 export function getRulesPage(slug: string): RulesPage | undefined {

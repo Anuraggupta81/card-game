@@ -18,7 +18,6 @@ const TITLES: Record<string, string> = {
   '7-8': '7–8',
   '3-2-5': '3–2–5',
   '29': '29',
-  'dehla-pakad': 'Dehla Pakad',
 };
 
 export function generateMetadata() {

@@ -35,7 +35,7 @@ const GAMES: Game[] = [
   { id: '7-8', name: '7–8', players: '2 players', icon: 'target', status: 'ready', description: '15 tricks · trump and targets' },
   { id: '3-2-5', name: '3–2–5', players: '3 players', icon: 'shuffle', status: 'ready', description: '10 tricks · rotating targets' },
   { id: '29', name: '29', players: '4 players', icon: 'award', status: 'ready', description: 'Partnership · 8 tricks' },
-  { id: 'dehla-pakad', name: 'Dehla Pakad', players: '4 players', icon: 'users', status: 'ready', description: 'Partnership · capture tens' },
+  { id: 'chatai', name: 'CHATAI', players: '4 players', icon: 'grid', status: 'ready', description: 'Teen Patti on a card mat' },
 ];
 
 const RESUME_ROUTES: Record<string, { name: string; route: string }> = {
@@ -45,7 +45,6 @@ const RESUME_ROUTES: Record<string, { name: string; route: string }> = {
   '7-8': { name: '7–8', route: '/trick/7-8/table?resume=true' },
   '3-2-5': { name: '3–2–5', route: '/trick/3-2-5/table?resume=true' },
   '29': { name: '29', route: '/trick/29/table?resume=true' },
-  'dehla-pakad': { name: 'Dehla Pakad', route: '/trick/dehla-pakad/table?resume=true' },
 };
 
 export function generateMetadata() {
@@ -81,7 +80,8 @@ export default function HomeScreen() {
   const goTo = (route: string) => router.push(route as never);
   const gameRoute = (id: string) => {
     if (id === 'solitaire') return '/solitaire/lobby';
-    if (id === '7-8' || id === '3-2-5' || id === '29' || id === 'dehla-pakad') return `/trick/${id}/lobby`;
+    if (id === 'chatai') return '/chatai/table';
+    if (id === '7-8' || id === '3-2-5' || id === '29') return `/trick/${id}/lobby`;
     return `/patti/${id}/lobby`;
   };
   const webTop = Platform.OS === 'web' ? 67 : 0;

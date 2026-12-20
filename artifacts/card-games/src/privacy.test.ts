@@ -71,9 +71,9 @@ describe('local-only privacy and storage', () => {
     await updateGameStats('29', { played: true, won: true, score: 3 });
     await updateGameStats('29', { played: true, won: false, score: 0 });
 
-    const stats = await updateGameStats('dehla-pakad', { played: true, won: true, score: 1 });
+    const stats = await updateGameStats('13-patti', { played: true, won: true, score: 1 });
     expect(stats['29']).toMatchObject({ played: 3, won: 2, bestStreak: 2, currentStreak: 0, bestScore: 3 });
-    expect(stats['dehla-pakad']).toMatchObject({ played: 1, won: 1, bestStreak: 1, currentStreak: 1 });
+    expect(stats['13-patti']).toMatchObject({ played: 1, won: 1, bestStreak: 1, currentStreak: 1 });
   });
 
   it('does not clear data or navigate when reset is cancelled', async () => {

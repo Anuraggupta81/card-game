@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
+import { sortHand } from '@/src/core/handOrder';
 import { GameTutorial } from '@/src/games/GameTutorial';
 import { chooseTeenPattiAction } from './bot';
 import {
@@ -270,7 +271,7 @@ export default function TeenPattiTable() {
             <Text style={[styles.seatState, { color: colors.mutedForeground }]}>{state.players[0]!.seen ? 'SEEN' : 'BLIND'}</Text>
           </View>
           <View style={styles.hand}>
-            {state.players[0]!.hand.map((card, index) => (
+            {sortHand(state.players[0]!.hand).map((card, index) => (
               <AnimatedCardTile key={index} card={card} hidden={handHidden} delay={index * 35} testID={`teen-human-card-${index}`} />
             ))}
           </View>

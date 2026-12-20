@@ -121,7 +121,7 @@ export default function SettingsScreen() {
           <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>Choose a color for face-down cards.</Text>
           <View style={styles.swatches}>
             {CARD_BACKS.map((back) => {
-              const backColor = back === 'felt' ? colors.feltLight : back === 'navy' ? colors.cardBackNavy : colors.redSuit;
+              const backColor = back === 'felt' ? colors.feltLight : back === 'navy' ? colors.cardBackNavy : colors.cardBackRed;
               return (
                 <Pressable
                   key={back}
@@ -150,7 +150,6 @@ export default function SettingsScreen() {
             {toggleRow('3–2–5 pulling', 'Exchange unseen cards between deals', settings.pulling325, (pulling325) => update({ pulling325 }), 'setting-pulling-325')}
             {toggleRow('29 double and redouble', 'Contracts can score two or four game points', settings.doubleRedouble29, (doubleRedouble29) => update({ doubleRedouble29 }), 'setting-29-double')}
             {toggleRow('29 last trick +1', 'Add one card point to the last trick', settings.lastTrickPoint29, (lastTrickPoint29) => update({ lastTrickPoint29 }), 'setting-29-last-trick')}
-            {toggleRow('Dehla: two tens + last trick', 'Allow this alternate hand-win rule', settings.dehlaTwoTensLastTrick, (dehlaTwoTensLastTrick) => update({ dehlaTwoTensLastTrick }), 'setting-dehla-two-tens')}
           </View>
         </View>
         <View>

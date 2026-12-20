@@ -17,7 +17,11 @@
       "resizeMode": "contain"
     },
     "android": {
-      "allowBackup": false
+      "allowBackup": false,
+      "package": "com.example.cardgames",
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "web": {
       "favicon": "./public/favicon.ico",
@@ -40,6 +44,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "30b16487-0890-4700-9b94-e9cca83ffa91"
+      }
+    },
+    "owner": "vgtechconsultingptyltd"
   }
 }
