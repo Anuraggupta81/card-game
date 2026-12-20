@@ -54,6 +54,9 @@ const PLAYER_IMAGES = [
   require('../../../assets/images/avatars/avatar-4.png'),
 ];
 
+/** Pause before a bot acts, so each bid or pass is visible before the next player moves. */
+const BOT_PAUSE_MS = 500;
+
 export default function TwentyNineTable() {
   const colors = useColors();
   const router = useRouter();
@@ -121,7 +124,7 @@ export default function TwentyNineTable() {
     const timer = setTimeout(() => {
       const action = chooseTwentyNineAction(state);
       if (action) dispatch(action);
-    }, 560);
+    }, BOT_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [resumeLoaded, state]);
 
@@ -240,7 +243,7 @@ export default function TwentyNineTable() {
                         ? 'Match complete'
                         : 'Contract'}
             </Text>
-            <Text style={[styles.centerSub, { color: colors.mutedForeground }]}>{state.lastMessage}</Text>
+            <Text testID="29-last-action" accessibilityLiveRegion="polite" style={[styles.centerSub, styles.lastAction, { color: state.stage === 'auction' || state.stage === 'choose-trump' ? colors.gold : colors.mutedForeground }]}>{state.lastMessage}</Text>
             <View style={styles.trickArea}>
               {state.trick.length === 0 ? (
                 <Text style={[styles.emptyTrick, { color: colors.mutedForeground }]}>Trick cards appear here</Text>
@@ -268,6 +271,22 @@ export default function TwentyNineTable() {
           <View style={styles.sideSeat}>{playerPanel(3)}</View>
         </View>
         <View style={styles.seatBottom}>{playerPanel(0)}</View>
+
+        {(state.stage === 'auction' || state.stage === 'choose-trump') && (
+          <View style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Your cards</Text>
+            <View style={styles.handRow}>
+              {sortHand(state.hands[0]!, twentyNineRank(state.trump)).map((card, index) => (
+                <AnimatedCardTile
+                  key={`${card.suit}${card.rank}`}
+                  card={card}
+                  delay={index * 20}
+                  testID={`29-bid-hand-${card.suit}-${card.rank}`}
+                />
+              ))}
+            </View>
+          </View>
+        )}
 
         {state.stage === 'auction' && humanTurn && (
           <View style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -514,6 +533,7 @@ const styles = StyleSheet.create({
   revealButton: { minHeight: 44, borderRadius: 11, justifyContent: 'center', paddingHorizontal: 11 },
   revealText: { fontFamily: 'Inter_700Bold', fontSize: 10 },
   handRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
+  lastAction: { fontFamily: 'Inter_700Bold', fontSize: 15, textAlign: 'center' },
   resultGrid: { flexDirection: 'row', gap: 8 },
   resultTile: { flex: 1, borderRadius: 12, padding: 10, gap: 5 },
   resultTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },
