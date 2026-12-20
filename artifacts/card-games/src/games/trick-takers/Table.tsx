@@ -37,6 +37,9 @@ export function generateMetadata() {
   return createSeoMetadata('/trick/7-8/table');
 }
 
+/** How long a finished trick stays on the table. */
+const TRICK_HOLD_MS = 1200;
+
 export default function TrickTable() {
   const colors = useColors();
   const router = useRouter();
@@ -51,7 +54,7 @@ export default function TrickTable() {
   ));
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const [resumeError, setResumeError] = useState(false);
-  // A finished trick stays on the table for 2 seconds before the next turn starts.
+  // A finished trick stays on the table briefly before the next turn starts.
   const [heldTrick, setHeldTrick] = useState<TrickGameState['trick'] | null>(null);
   const seenTricks = useRef(0);
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function TrickTable() {
     seenTricks.current = state.tricksCompleted;
     if (!state.lastTrick || state.lastTrick.length === 0) return;
     setHeldTrick(state.lastTrick);
-    const timer = setTimeout(() => setHeldTrick(null), 2000);
+    const timer = setTimeout(() => setHeldTrick(null), TRICK_HOLD_MS);
     return () => clearTimeout(timer);
   }, [state.tricksCompleted, state.lastTrick]);
   // Explains why a tapped card cannot be played. Cleared on the next change of state.
@@ -155,6 +158,8 @@ export default function TrickTable() {
   const isCalling = state.stage === 'call-trump' && state.currentPlayer === 0;
   const shownTrick = heldTrick ?? state.trick;
   const isPlaying = state.stage === 'playing' && state.currentPlayer === 0 && heldTrick === null;
+  // True while a bot is due to act, so a slow turn is visibly in progress rather than frozen.
+  const botBusy = (state.stage === 'call-trump' || state.stage === 'playing') && state.currentPlayer !== 0 && heldTrick === null;
   // Trump stays hidden during the deal and is shown once it has ended.
   const trumpRevealed = trumpOpen || state.stage === 'deal-complete' || state.stage === 'match-complete';
   const ledCard = state.trick[0]?.card;
@@ -281,6 +286,11 @@ export default function TrickTable() {
         <Text style={[styles.hintLine, { color: colors.mutedForeground }]} accessibilityLiveRegion="polite">
           {state.stage === 'call-trump' ? 'Trump call' : state.stage === 'playing' ? `Trick ${state.tricksCompleted + 1} of ${game === '7-8' ? 15 : 10}` : state.stage === 'deal-complete' ? 'Deal summary' : 'Match complete'} · {state.lastMessage}
         </Text>
+        {botBusy && (
+          <Text testID="trick-bot-status" accessibilityLiveRegion="polite" style={[styles.hintLine, { color: colors.gold }]}>
+            {`Bot ${state.currentPlayer} is ${state.stage === 'call-trump' ? 'choosing trump' : 'playing a card'}…`}
+          </Text>
+        )}
 
         {state.pulls.length > 0 && state.stage === 'call-trump' && (
           <View style={[styles.pullNote, { borderColor: colors.border }]}>
