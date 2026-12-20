@@ -54,6 +54,41 @@ const PLAYER_IMAGES = [
   require('../../../assets/images/avatars/avatar-4.png'),
 ];
 
+/**
+ * Match tally: six red and six black cards. A positive score shows that many red cards face up
+ * (values 1 upward), with the black cards face down; a negative score does the reverse. Six of
+ * one colour, or a score of ±6, ends the match.
+ */
+function MatchTally({ score }: { score: number }) {
+  const colors = useColors();
+  const redUp = Math.max(0, Math.min(6, score));
+  const blackUp = Math.max(0, Math.min(6, -score));
+  const row = (colour: 'red' | 'black', up: number) => (
+    <View style={styles.tallyRow} accessibilityLabel={`${colour} cards: ${up} face up`}>
+      {Array.from({ length: 6 }, (_, index) => {
+        const exposed = index < up;
+        const faceStyle = colour === 'red' ? styles.tallyRedFace : styles.tallyBlackFace;
+        const downStyle = { backgroundColor: colour === 'red' ? colors.cardBackRed : colors.cardBackNavy, borderColor: colors.cream };
+        return (
+          <View
+            key={index}
+            testID={`tally-${colour}-${index}-${exposed ? 'up' : 'down'}`}
+            style={[styles.tallyCard, exposed ? faceStyle : downStyle]}
+          >
+            {exposed ? <Text style={[styles.tallyValue, { color: colour === 'red' ? '#D32F2F' : '#FFFFFF' }]}>{index + 1}</Text> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+  return (
+    <View style={styles.tally}>
+      {row('red', redUp)}
+      {row('black', blackUp)}
+    </View>
+  );
+}
+
 export default function TwentyNineTable() {
   const colors = useColors();
   const router = useRouter();
@@ -126,9 +161,10 @@ export default function TwentyNineTable() {
   }, [resumeLoaded, state]);
 
   const minimumContract = state.highestBid === null ? 16 : state.highestBid + 1;
+  // Each new deal starts the contract picker at 16 again; a higher bid lifts it to the minimum.
   useEffect(() => {
-    setSelectedContract((current) => Math.max(minimumContract, current));
-  }, [minimumContract]);
+    setSelectedContract(minimumContract);
+  }, [state.dealNumber, minimumContract]);
 
   const humanMoves = useMemo(() => legalMoves(state, 0), [state]);
   const playable = (card: Card) =>
@@ -220,17 +256,7 @@ export default function TwentyNineTable() {
               </View>
             ))}
           </View>
-          <View style={styles.trackLine} accessibilityLabel={`Match track: Team 1 ${state.teamScores[0]}, Team 2 ${state.teamScores[1]}, first to plus or minus six`}>
-            {Array.from({ length: 13 }, (_, index) => (
-              <View
-                key={index}
-                style={[
-                  styles.trackTick,
-                  { backgroundColor: index === 6 ? colors.border : (index - 6) === state.teamScores[0] ? colors.primary : colors.muted },
-                ]}
-              />
-            ))}
-          </View>
+          <MatchTally score={state.teamScores[0]} />
           <Text style={[styles.targetText, { color: colors.mutedForeground }]}>Match ends at +6 or −6 game points</Text>
         </View>
 
@@ -257,7 +283,7 @@ export default function TwentyNineTable() {
                 <Text style={[styles.emptyTrick, { color: colors.mutedForeground }]}>Trick cards appear here</Text>
               ) : state.trick.map((play, index) => (
                 <View key={`${play.player}-${index}`} style={styles.playedCard}>
-                  <AnimatedCardTile card={play.card} small delay={index * 35} />
+                  <AnimatedCardTile card={play.card} delay={index * 35} />
                   <Text style={[styles.playedLabel, { color: colors.mutedForeground }]}>{TWENTY_NINE_SEATS[play.player]}</Text>
                 </View>
               ))}
@@ -383,7 +409,6 @@ export default function TwentyNineTable() {
                 <AnimatedCardTile
                   key={`${card.suit}${card.rank}`}
                   card={card}
-                  small
                   delay={index * 20}
                   onPress={humanTurn && playable(card) ? () => dispatch({ type: 'play-card', card }) : undefined}
                   testID={`29-hand-${card.suit}-${card.rank}`}
@@ -486,8 +511,12 @@ const styles = StyleSheet.create({
   teamMembers: { fontFamily: 'Inter_500Medium', fontSize: 10 },
   scoreValue: { fontFamily: 'Inter_700Bold', fontSize: 26, lineHeight: 31 },
   teamPoints: { fontFamily: 'Inter_400Regular', fontSize: 9 },
-  trackLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 3, paddingHorizontal: 3 },
-  trackTick: { flex: 1, height: 5, borderRadius: 3 },
+  tally: { alignItems: 'center', gap: 4 },
+  tallyRow: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
+  tallyCard: { width: 26, height: 36, borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  tallyRedFace: { backgroundColor: '#FFFFFF', borderColor: '#D32F2F' },
+  tallyBlackFace: { backgroundColor: '#1A1A1A', borderColor: '#FFFFFF' },
+  tallyValue: { fontFamily: 'Inter_700Bold', fontSize: 13 },
   targetText: { textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: 9 },
   seatTop: { alignItems: 'center' },
   seatBottom: { alignItems: 'center' },
