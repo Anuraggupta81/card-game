@@ -54,8 +54,9 @@ const PLAYER_IMAGES = [
   require('../../../assets/images/avatars/avatar-4.png'),
 ];
 
-/** Pause before a bot acts, so each bid or pass is visible before the next player moves. */
-const BOT_PAUSE_MS = 500;
+/** Pause before a bot acts. Bids and passes get a full second so each one is visible; card play is quicker. */
+const BID_PAUSE_MS = 1000;
+const PLAY_PAUSE_MS = 500;
 
 export default function TwentyNineTable() {
   const colors = useColors();
@@ -124,7 +125,7 @@ export default function TwentyNineTable() {
     const timer = setTimeout(() => {
       const action = chooseTwentyNineAction(state);
       if (action) dispatch(action);
-    }, BOT_PAUSE_MS);
+    }, state.stage === 'playing' ? PLAY_PAUSE_MS : BID_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [resumeLoaded, state]);
 
