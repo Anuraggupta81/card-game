@@ -161,10 +161,12 @@ export default function ChataiTable() {
         </View>
       </View>
 
-      <View style={styles.row}>
+      <View style={styles.opponents}>
         {seat(1)}
-        <View style={styles.matWrap}>
-          {seat(2)}
+        {seat(2)}
+        {seat(3)}
+      </View>
+      <View style={styles.matWrap}>
           <View style={[styles.mat, { backgroundColor: '#0F2C20', borderColor: '#5A3A1E' }]}>
             {Array.from({ length: ROWS }).map((_, row) => (
               <View key={row} style={styles.matRow}>
@@ -178,15 +180,16 @@ export default function ChataiTable() {
                       accessibilityLabel={card ? `${rankLabel(card.rank)} of ${suitLabel(card.suit)}` : 'Empty cell'}
                       style={[styles.cell, { borderColor: colors.border, backgroundColor: '#1D4D39' }, isHumanTurn && !card && styles.cellReady]}
                     >
-                      {card ? <PlayingCard card={card} width={30} /> : null}
+                      {card ? <PlayingCard card={card} width={26} /> : null}
                     </View>
                   );
                 })}
               </View>
             ))}
           </View>
-        </View>
-        {seat(3)}
+      </View>
+      <View style={styles.humanSeat}>
+        {seat(0)}
       </View>
 
       {state.lastScore ? (
@@ -239,8 +242,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'Inter_700Bold', fontSize: 20 },
   turnPill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   turnText: { fontFamily: 'Inter_700Bold', fontSize: 13 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  matWrap: { flex: 1, alignItems: 'center', gap: 6 },
+  opponents: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start' },
+  humanSeat: { alignItems: 'center' },
+  matWrap: { alignItems: 'center' },
   seat: { width: 86, alignItems: 'center', borderWidth: 2, borderRadius: 12, padding: 4 },
   avatar: { width: 40, height: 40, borderRadius: 20 },
   seatName: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
@@ -248,7 +252,7 @@ const styles = StyleSheet.create({
   seatMeta: { fontFamily: 'Inter_400Regular', fontSize: 10 },
   mat: { borderWidth: 6, borderRadius: 12, padding: 6, gap: 3 },
   matRow: { flexDirection: 'row', gap: 3 },
-  cell: { width: 46, height: 56, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: 38, height: 50, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   cellReady: { borderColor: '#F5A623', borderWidth: 2 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 6, padding: 3, justifyContent: 'space-between', borderWidth: 1, borderColor: '#D8D8D8' },
   cardSelected: { borderColor: '#F5A623', borderWidth: 3 },
