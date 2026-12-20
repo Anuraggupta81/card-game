@@ -54,41 +54,6 @@ const PLAYER_IMAGES = [
   require('../../../assets/images/avatars/avatar-4.png'),
 ];
 
-/**
- * Match tally: six red and six black cards. A positive score shows that many red cards face up
- * (values 1 upward), with the black cards face down; a negative score does the reverse. Six of
- * one colour, or a score of ±6, ends the match.
- */
-function MatchTally({ score }: { score: number }) {
-  const colors = useColors();
-  const redUp = Math.max(0, Math.min(6, score));
-  const blackUp = Math.max(0, Math.min(6, -score));
-  const row = (colour: 'red' | 'black', up: number) => (
-    <View style={styles.tallyRow} accessibilityLabel={`${colour} cards: ${up} face up`}>
-      {Array.from({ length: 6 }, (_, index) => {
-        const exposed = index < up;
-        const faceStyle = colour === 'red' ? styles.tallyRedFace : styles.tallyBlackFace;
-        const downStyle = { backgroundColor: colour === 'red' ? colors.cardBackRed : colors.cardBackNavy, borderColor: colors.cream };
-        return (
-          <View
-            key={index}
-            testID={`tally-${colour}-${index}-${exposed ? 'up' : 'down'}`}
-            style={[styles.tallyCard, exposed ? faceStyle : downStyle]}
-          >
-            {exposed ? <Text style={[styles.tallyValue, { color: colour === 'red' ? '#D32F2F' : '#FFFFFF' }]}>{index + 1}</Text> : null}
-          </View>
-        );
-      })}
-    </View>
-  );
-  return (
-    <View style={styles.tally}>
-      {row('red', redUp)}
-      {row('black', blackUp)}
-    </View>
-  );
-}
-
 export default function TwentyNineTable() {
   const colors = useColors();
   const router = useRouter();
@@ -245,19 +210,17 @@ export default function TwentyNineTable() {
           <Text style={[styles.dealNumber, { color: colors.mutedForeground }]}>Deal {state.dealNumber}</Text>
         </View>
 
-        <View style={[styles.scoreCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.scoreTeams}>
-            {[0, 1].map((team) => (
-              <View key={team} style={styles.teamScore}>
-                <Text style={[styles.teamLabel, { color: colors.mutedForeground }]}>Team {team + 1}</Text>
-                <Text style={[styles.teamMembers, { color: colors.foreground }]}>{TEAM_NAMES[team]}</Text>
-                <Text style={[styles.scoreValue, { color: team === 0 ? colors.primary : colors.foreground }]}>{state.teamScores[team as 0 | 1]}</Text>
-                <Text style={[styles.teamPoints, { color: colors.mutedForeground }]}>{state.teamCardPoints[team as 0 | 1]} card points</Text>
-              </View>
-            ))}
+        <View style={styles.cornerRow}>
+          <View style={styles.cornerLeft}>
+            <Text style={[styles.cornerText, { color: colors.foreground }]}>Trump Player</Text>
+            <Text style={[styles.cornerText, { color: colors.foreground }]}>
+              {state.bidder === null ? 'Not chosen' : `${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
+            </Text>
           </View>
-          <MatchTally score={state.teamScores[0]} />
-          <Text style={[styles.targetText, { color: colors.mutedForeground }]}>Match ends at +6 or −6 game points</Text>
+          <View style={styles.cornerRight}>
+            <Text testID="29-our-point" style={[styles.cornerText, { color: colors.foreground }]}>Our Point: {state.teamScores[0]}</Text>
+            <Text testID="29-their-point" style={[styles.cornerText, { color: colors.foreground }]}>Their Point: {state.teamScores[1]}</Text>
+          </View>
         </View>
 
         <View style={styles.seatTop}>{playerPanel(2)}</View>
@@ -504,20 +467,10 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.2 },
   title: { fontFamily: 'Inter_700Bold', fontSize: 22 },
   dealNumber: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
-  scoreCard: { borderWidth: 1, borderRadius: 17, padding: 12, gap: 8 },
-  scoreTeams: { flexDirection: 'row', gap: 10 },
-  teamScore: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 3 },
-  teamLabel: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.7 },
-  teamMembers: { fontFamily: 'Inter_500Medium', fontSize: 10 },
-  scoreValue: { fontFamily: 'Inter_700Bold', fontSize: 26, lineHeight: 31 },
-  teamPoints: { fontFamily: 'Inter_400Regular', fontSize: 9 },
-  tally: { alignItems: 'center', gap: 4 },
-  tallyRow: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
-  tallyCard: { width: 26, height: 36, borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  tallyRedFace: { backgroundColor: '#FFFFFF', borderColor: '#D32F2F' },
-  tallyBlackFace: { backgroundColor: '#1A1A1A', borderColor: '#FFFFFF' },
-  tallyValue: { fontFamily: 'Inter_700Bold', fontSize: 13 },
-  targetText: { textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: 9 },
+  cornerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 },
+  cornerLeft: { gap: 2 },
+  cornerRight: { gap: 2, alignItems: 'flex-end' },
+  cornerText: { fontFamily: 'Inter_700Bold', fontSize: 15 },
   seatTop: { alignItems: 'center' },
   seatBottom: { alignItems: 'center' },
   tableRow: { flexDirection: 'row', alignItems: 'stretch', gap: 5 },
