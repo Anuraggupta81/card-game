@@ -55,19 +55,25 @@ const PLAYER_IMAGES = [
 ];
 
 /**
- * The trump card: a card-sized tile showing the trump suit. Shown only once trump is revealed.
+ * The trump card, shown between the two score cards. Face down until trump is revealed, then
+ * it shows the trump suit. Nothing is shown until a trump has been set.
  */
 function TrumpCard({ suit, revealed }: { suit: Suit | null; revealed: boolean }) {
   const colors = useColors();
-  // Nothing is shown until trump is revealed.
-  if (suit === null || !revealed) return null;
+  if (suit === null) return null;
   const red = suit === 'H' || suit === 'D';
   return (
     <View style={styles.trumpCardWrap}>
       <Text style={[styles.trumpCardLabel, { color: colors.mutedForeground }]}>Trump</Text>
-      <View testID="29-trump-card" style={styles.trumpCardFace}>
-        <Text style={[styles.trumpCardSuit, { color: red ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(suit)}</Text>
-      </View>
+      {revealed ? (
+        <View testID="29-trump-card" style={styles.trumpCardFace}>
+          <Text style={[styles.trumpCardSuit, { color: red ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(suit)}</Text>
+        </View>
+      ) : (
+        <View testID="29-trump-card" style={[styles.trumpCardFace, { backgroundColor: colors.cardBackNavy, borderColor: colors.cream }]}>
+          <Text style={[styles.trumpCardSuit, { color: colors.cream }]}>?</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -256,20 +262,13 @@ export default function TwentyNineTable() {
         </View>
 
         <View style={styles.cornerRow}>
-          <View style={styles.cornerLeft}>
-            <Text style={[styles.cornerText, { color: colors.foreground }]}>
-              {state.bidder === null ? 'No bid yet' : state.trump === null ? `Highest bid: ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}` : `Trump set by ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
-            </Text>
-            {state.trump !== null && (
-              <Text testID="29-trump" style={[styles.cornerText, { color: colors.gold }]}>
-                {state.trumpRevealed ? `Trump: ${suitLabel(state.trump)}` : 'Trump: hidden'}
-              </Text>
-            )}
-          </View>
-          <View style={styles.cornerRight}>
-            <ScoreCards score={state.teamScores[0]} teamLabel="Our" />
-          </View>
+          <ScoreCards score={state.teamScores[1]} teamLabel="Their" />
+          <TrumpCard suit={state.trump} revealed={state.trumpRevealed} />
+          <ScoreCards score={state.teamScores[0]} teamLabel="Our" />
         </View>
+        <Text testID="29-contract-line" style={[styles.contractLine, { color: colors.foreground }]}>
+          {state.bidder === null ? 'No bid yet' : state.trump === null ? `Highest bid: ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}` : `Trump set by ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
+        </Text>
 
         <View style={styles.seatTop}>{playerPanel(2)}</View>
         <View style={styles.tableRow}>
@@ -550,6 +549,7 @@ const styles = StyleSheet.create({
   scoreFaceSuit: { fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 16 },
   scoreCover: { position: 'absolute', left: 20, top: 12, width: 40, height: 56, borderRadius: 6, borderWidth: 1 },
   scoreCardsText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
+  contractLine: { textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 13 },
   cornerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 },
   cornerLeft: { gap: 2 },
   cornerRight: { gap: 2, alignItems: 'flex-end' },
