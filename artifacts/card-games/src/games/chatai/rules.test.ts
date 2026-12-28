@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { chataiReducer, createChataiGame, legalChataiActions, scoreGroups, type ChataiState } from './rules';
+import { chataiReducer, COLS, createChataiGame, legalChataiActions, ROWS, scoreGroups, type ChataiState } from './rules';
 import type { Card } from '../../core/cards';
 
 const c = (rank: number, suit: 'S' | 'H' | 'D' | 'C'): Card => ({ rank: rank as Card['rank'], suit });
@@ -83,5 +83,16 @@ describe('CHATAI rules', () => {
     const state = createChataiGame(9);
     // 4 cards are open on the mat, so 36 cells are empty.
     expect(legalChataiActions(state)).toHaveLength(4 * 36);
+  });
+});
+
+describe('CHATAI diagonal lines', () => {
+  it('scores a diagonal line of three', () => {
+    const board: (Card | null)[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    board[0]![0] = { suit: 'S', rank: 2 } as Card;
+    board[1]![1] = { suit: 'H', rank: 3 } as Card;
+    board[2]![2] = { suit: 'D', rank: 4 } as Card;
+    const result = scoreGroups(board, 2, 2);
+    expect(result.points).toBeGreaterThan(0);
   });
 });
