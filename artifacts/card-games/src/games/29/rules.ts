@@ -185,6 +185,21 @@ function onlyBidderLeft(passed: readonly boolean[], bidder: number | null): bool
   return bidder !== null && passed.every((didPass, player) => player === bidder || didPass);
 }
 
+/**
+ * Cards a player may play. Follow the led suit if able. If not, and trump is revealed and held,
+ * play trump. Otherwise any card may be played.
+ */
+function playableCards(state: TwentyNineState, player: number, ledSuit: Suit | null): Card[] {
+  const hand = state.hands[player]!;
+  if (ledSuit === null) return [...hand];
+  if (hand.some((card) => card.suit === ledSuit)) return hand.filter((card) => card.suit === ledSuit);
+  if (state.trumpRevealed && state.trump) {
+    const trumps = hand.filter((card) => card.suit === state.trump);
+    if (trumps.length > 0) return trumps;
+  }
+  return [...hand];
+}
+
 function canReveal(state: TwentyNineState, player: number): boolean {
   // Any player who cannot follow the led suit may reveal trump while it is still hidden.
   if (state.stage !== 'playing' || state.trumpRevealed) return false;
@@ -238,7 +253,7 @@ export function legalMoves(state: TwentyNineState, player = state.currentPlayer)
     if (player === state.bidder) return [{ type: 'reveal-trump' }];
     moves.push({ type: 'reveal-trump' });
   }
-  const legal = legalPlays(state.hands[player]!, ledSuit);
+  const legal = playableCards(state, player, ledSuit);
   moves.push(...legal.map((card) => ({ type: 'play-card' as const, card })));
   return moves;
 }
