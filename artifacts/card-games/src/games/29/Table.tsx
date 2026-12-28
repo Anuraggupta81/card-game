@@ -79,22 +79,35 @@ function TrumpCard({ suit, revealed }: { suit: Suit | null; revealed: boolean })
 }
 
 /**
- * Score card for the match: a face-up 6 with a face-down card covering it. A positive score
- * shows the red 6 (hearts), a negative score the black 6 (spades). Zero shows no face-up card.
+ * Scorekeeper 6, following the 29 rules: a Red 6 (hearts) tracks positive points and a Black 6
+ * (spades) tracks negative points. The 6 has six pips; a face-down card covers the top pips and
+ * slides up as points are won, so each point uncovers one pip (up to six).
  */
+const SCORE_FACE_W = 40;
+const SCORE_FACE_H = 56;
 function ScoreCards({ score, teamLabel }: { score: number; teamLabel: string }) {
   const colors = useColors();
-  const face = score > 0 ? { suit: 'H' as Suit, color: '#D32F2F' } : score < 0 ? { suit: 'S' as Suit, color: '#1A1A1A' } : null;
+  const points = Math.min(6, Math.abs(score));
+  const colour = score < 0 ? '#1A1A1A' : '#D32F2F';
+  const suit = score < 0 ? 'S' : 'H';
+  // The cover hides the top (6 - points) of the six pips; a zero score hides them all.
+  const coverHeight = ((6 - points) / 6) * SCORE_FACE_H;
   return (
     <View style={styles.scoreCardsWrap} accessibilityLabel={`${teamLabel} game points ${score}`}>
       <View style={styles.scoreCardsStack}>
-        {face ? (
-          <View testID="29-score-face" style={[styles.scoreFace, { borderColor: face.color }]}>
-            <Text style={[styles.scoreFaceRank, { color: face.color }]}>6</Text>
-            <Text style={[styles.scoreFaceSuit, { color: face.color }]}>{suitSymbol(face.suit)}</Text>
+        <View testID="29-score-face" style={[styles.scoreFace, { borderColor: colour }]}>
+          <Text style={[styles.scoreFaceRank, { color: colour }]}>6</Text>
+          <View style={styles.scorePipGrid}>
+            {Array.from({ length: 6 }, (_, pip) => (
+              <View key={pip} style={[styles.scorePip, { backgroundColor: colour }]} />
+            ))}
           </View>
-        ) : null}
-        <View testID="29-score-cover" style={[styles.scoreCover, { backgroundColor: colors.cardBackNavy, borderColor: colors.cream }]} />
+          <Text style={[styles.scoreFaceSuit, { color: colour }]}>{suitSymbol(suit)}</Text>
+        </View>
+        <View
+          testID="29-score-cover"
+          style={[styles.scoreCover, { height: coverHeight, backgroundColor: colors.cardBackNavy, borderColor: colors.cream, display: coverHeight > 0 ? 'flex' : 'none' }]}
+        />
       </View>
       <Text style={[styles.scoreCardsText, { color: colors.foreground }]}>{teamLabel} {score > 0 ? `+${score}` : score}</Text>
     </View>
@@ -543,10 +556,12 @@ const styles = StyleSheet.create({
   dealNumber: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   scoreCardsWrap: { alignItems: 'center', gap: 2 },
   scoreCardsStack: { width: 62, height: 70 },
-  scoreFace: { position: 'absolute', left: 0, top: 0, width: 40, height: 56, borderRadius: 6, borderWidth: 1.5, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  scoreFace: { position: 'absolute', left: 0, top: 0, width: 40, height: 56, borderRadius: 6, borderWidth: 1.5, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
+  scorePipGrid: { flexDirection: 'row', flexWrap: 'wrap', width: 24, justifyContent: 'space-between', rowGap: 3 },
+  scorePip: { width: 9, height: 9, borderRadius: 5 },
   scoreFaceRank: { fontFamily: 'Inter_700Bold', fontSize: 18, lineHeight: 20 },
   scoreFaceSuit: { fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 16 },
-  scoreCover: { position: 'absolute', left: 20, top: 12, width: 40, height: 56, borderRadius: 6, borderWidth: 1 },
+  scoreCover: { position: 'absolute', left: 0, top: 0, width: 40, borderRadius: 6, borderWidth: 1, overflow: 'hidden' },
   scoreCardsText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
   contractLine: { textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 13 },
   cornerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 },
