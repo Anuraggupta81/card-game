@@ -276,7 +276,13 @@ export default function TwentyNineTable() {
             <Text testID="29-last-action" accessibilityLiveRegion="polite" style={[styles.centerSub, styles.lastAction, { color: state.stage === 'auction' || state.stage === 'choose-trump' ? colors.gold : colors.mutedForeground }]}>{state.lastMessage}</Text>
             {(state.stage === 'deal-complete' || state.stage === 'match-complete') && (
               <Text testID="29-deal-points" style={[styles.centerSub, styles.lastAction, { color: colors.gold }]}>
-                {`Team 1: ${state.teamCardPoints[0]} card points · Team 2: ${state.teamCardPoints[1]} card points`}
+                {(() => {
+                  const bidTeam = state.bidder === null ? 0 : state.bidder % 2;
+                  const made = state.teamCardPoints[bidTeam] >= (state.highestBid ?? 0);
+                  const winner = made ? bidTeam : 1 - bidTeam;
+                  const points = state.multiplier;
+                  return `Team 1: ${state.teamCardPoints[0]} card points · Team 2: ${state.teamCardPoints[1]} card points. Contract ${made ? 'made' : 'missed'}: Team ${winner + 1} scores ${points} game point${points > 1 ? 's' : ''}.`;
+                })()}
               </Text>
             )}
             <View style={styles.trickArea}>
