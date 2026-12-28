@@ -72,6 +72,29 @@ function TrumpCard({ suit, revealed }: { suit: Suit | null; revealed: boolean })
   );
 }
 
+/**
+ * Score card for the match: a face-up 6 with a face-down card covering it. A positive score
+ * shows the red 6 (hearts), a negative score the black 6 (spades). Zero shows no face-up card.
+ */
+function ScoreCards({ score, teamLabel }: { score: number; teamLabel: string }) {
+  const colors = useColors();
+  const face = score > 0 ? { suit: 'H' as Suit, color: '#D32F2F' } : score < 0 ? { suit: 'S' as Suit, color: '#1A1A1A' } : null;
+  return (
+    <View style={styles.scoreCardsWrap} accessibilityLabel={`${teamLabel} game points ${score}`}>
+      <View style={styles.scoreCardsStack}>
+        {face ? (
+          <View testID="29-score-face" style={[styles.scoreFace, { borderColor: face.color }]}>
+            <Text style={[styles.scoreFaceRank, { color: face.color }]}>6</Text>
+            <Text style={[styles.scoreFaceSuit, { color: face.color }]}>{suitSymbol(face.suit)}</Text>
+          </View>
+        ) : null}
+        <View testID="29-score-cover" style={[styles.scoreCover, { backgroundColor: colors.cardBackNavy, borderColor: colors.cream }]} />
+      </View>
+      <Text style={[styles.scoreCardsText, { color: colors.foreground }]}>{teamLabel} {score > 0 ? `+${score}` : score}</Text>
+    </View>
+  );
+}
+
 /** Pause before a bot acts. Bids and passes get a full second so each one is visible; card play is quicker. */
 const BID_PAUSE_MS = 1000;
 const PLAY_PAUSE_MS = 500;
@@ -244,8 +267,7 @@ export default function TwentyNineTable() {
             )}
           </View>
           <View style={styles.cornerRight}>
-            <Text testID="29-our-point" style={[styles.cornerText, { color: colors.foreground }]}>Our Point: {state.teamScores[0]}</Text>
-            <Text testID="29-their-point" style={[styles.cornerText, { color: colors.foreground }]}>Their Point: {state.teamScores[1]}</Text>
+            <ScoreCards score={state.teamScores[0]} teamLabel="Our" />
           </View>
         </View>
 
@@ -521,6 +543,13 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.2 },
   title: { fontFamily: 'Inter_700Bold', fontSize: 22 },
   dealNumber: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
+  scoreCardsWrap: { alignItems: 'center', gap: 2 },
+  scoreCardsStack: { width: 62, height: 70 },
+  scoreFace: { position: 'absolute', left: 0, top: 0, width: 40, height: 56, borderRadius: 6, borderWidth: 1.5, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  scoreFaceRank: { fontFamily: 'Inter_700Bold', fontSize: 18, lineHeight: 20 },
+  scoreFaceSuit: { fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 16 },
+  scoreCover: { position: 'absolute', left: 20, top: 12, width: 40, height: 56, borderRadius: 6, borderWidth: 1 },
+  scoreCardsText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
   cornerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 },
   cornerLeft: { gap: 2 },
   cornerRight: { gap: 2, alignItems: 'flex-end' },
