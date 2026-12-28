@@ -55,25 +55,19 @@ const PLAYER_IMAGES = [
 ];
 
 /**
- * The trump card: a card-sized tile showing the trump suit. Face down until trump is revealed.
+ * The trump card: a card-sized tile showing the trump suit. Shown only once trump is revealed.
  */
 function TrumpCard({ suit, revealed }: { suit: Suit | null; revealed: boolean }) {
   const colors = useColors();
-  if (suit === null) return null;
-  const showFace = revealed;
+  // Nothing is shown until trump is revealed.
+  if (suit === null || !revealed) return null;
   const red = suit === 'H' || suit === 'D';
   return (
     <View style={styles.trumpCardWrap}>
       <Text style={[styles.trumpCardLabel, { color: colors.mutedForeground }]}>Trump</Text>
-      {showFace ? (
-        <View testID="29-trump-card" style={styles.trumpCardFace}>
-          <Text style={[styles.trumpCardSuit, { color: red ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(suit)}</Text>
-        </View>
-      ) : (
-        <View testID="29-trump-card" style={[styles.trumpCardFace, { backgroundColor: colors.cardBackNavy, borderColor: colors.cream }]}>
-          <Text style={[styles.trumpCardSuit, { color: colors.cream }]}>?</Text>
-        </View>
-      )}
+      <View testID="29-trump-card" style={styles.trumpCardFace}>
+        <Text style={[styles.trumpCardSuit, { color: red ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(suit)}</Text>
+      </View>
     </View>
   );
 }
@@ -249,7 +243,6 @@ export default function TwentyNineTable() {
               </Text>
             )}
           </View>
-          <TrumpCard suit={state.trump} revealed={state.trumpRevealed} />
           <View style={styles.cornerRight}>
             <Text testID="29-our-point" style={[styles.cornerText, { color: colors.foreground }]}>Our Point: {state.teamScores[0]}</Text>
             <Text testID="29-their-point" style={[styles.cornerText, { color: colors.foreground }]}>Their Point: {state.teamScores[1]}</Text>
@@ -285,6 +278,7 @@ export default function TwentyNineTable() {
                 })()}
               </Text>
             )}
+            <TrumpCard suit={state.trump} revealed={state.trumpRevealed} />
             <View style={styles.trickArea}>
               {state.trick.length === 0 ? (
                 <Text style={[styles.emptyTrick, { color: colors.mutedForeground }]}>Trick cards appear here</Text>
