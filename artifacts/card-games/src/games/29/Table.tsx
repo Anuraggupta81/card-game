@@ -299,7 +299,6 @@ export default function TwentyNineTable() {
                 })()}
               </Text>
             )}
-            <TrumpCard suit={state.trump} revealed={state.trumpRevealed} />
             <View style={styles.trickArea}>
               {state.trick.length === 0 ? (
                 <Text style={[styles.emptyTrick, { color: colors.mutedForeground }]}>Trick cards appear here</Text>
