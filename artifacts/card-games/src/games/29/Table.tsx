@@ -241,7 +241,7 @@ export default function TwentyNineTable() {
         <View style={styles.cornerRow}>
           <View style={styles.cornerLeft}>
             <Text style={[styles.cornerText, { color: colors.foreground }]}>
-              {state.bidder === null ? 'Trump not set' : `Trump set by ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
+              {state.bidder === null ? 'No bid yet' : state.trump === null ? `Highest bid: ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}` : `Trump set by ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
             </Text>
             {state.trump !== null && (
               <Text testID="29-trump" style={[styles.cornerText, { color: colors.gold }]}>
