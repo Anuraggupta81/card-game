@@ -263,15 +263,17 @@ function finishDeal(state: TwentyNineState): TwentyNineState {
   const target = state.highestBid!;
   const made = state.teamCardPoints[biddingTeam] >= target;
   const delta = (made ? 1 : -1) * state.multiplier;
+  // Only the team that set trump is scored: +1 (or +2 doubled, +4 redoubled) when made, and the
+  // same amount taken away when missed. The other team's score does not change.
   const teamScores: [number, number] = [
-    state.teamScores[0] + (biddingTeam === 0 ? delta : -delta),
-    state.teamScores[1] + (biddingTeam === 1 ? delta : -delta),
+    state.teamScores[0] + (biddingTeam === 0 ? delta : 0),
+    state.teamScores[1] + (biddingTeam === 1 ? delta : 0),
   ];
-  const matchWinner =
-    teamScores[0] >= 6 || teamScores[0] <= -6
-      ? 0
-      : teamScores[1] >= 6 || teamScores[1] <= -6
-        ? 1
+  const matchWinner: TeamId | null =
+    teamScores[biddingTeam] >= 6
+      ? biddingTeam
+      : teamScores[biddingTeam] <= -6
+        ? (1 - biddingTeam) as TeamId
         : null;
   return {
     ...state,
