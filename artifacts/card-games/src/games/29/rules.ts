@@ -186,7 +186,8 @@ function onlyBidderLeft(passed: readonly boolean[], bidder: number | null): bool
 }
 
 function canReveal(state: TwentyNineState, player: number): boolean {
-  if (state.stage !== 'playing' || state.trumpRevealed || state.firstVoidPlayer !== null) return false;
+  // Any player who cannot follow the led suit may reveal trump while it is still hidden.
+  if (state.stage !== 'playing' || state.trumpRevealed) return false;
   const ledSuit = state.trick[0]?.card.suit;
   return ledSuit !== undefined && !state.hands[player]!.some((card) => card.suit === ledSuit);
 }
