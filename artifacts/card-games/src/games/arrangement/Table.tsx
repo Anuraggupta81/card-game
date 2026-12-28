@@ -224,6 +224,12 @@ export default function ArrangementTable() {
     cursor += size;
   });
 
+  // Show the strongest group at the top and work down, so the first group is always the best one.
+  // Card positions still use each group's original index, so swaps are unaffected.
+  const ordered = groups
+    .map((hand, h) => ({ hand, h }))
+    .sort((a, b) => compareArrangementHands(b.hand, a.hand, state.categoryOrder, state.teenPattiRules));
+
   /** Record the arrangement before a change so Undo can restore it. */
   const remember = () => {
     undoStack.current.push([...humanCards]);
@@ -332,10 +338,10 @@ export default function ArrangementTable() {
         {isArranging ? (
           <>
             <Text style={styles.hint} accessibilityLiveRegion="polite">{statusText}</Text>
-            {groups.map((hand, h) => (
+            {ordered.map(({ hand, h }, position) => (
               <View key={h} style={styles.handRow}>
                 <View style={styles.handInfo}>
-                  <Text style={styles.handTitle}>Hand {h + 1}</Text>
+                  <Text style={styles.handTitle}>Hand {position + 1}</Text>
                   <View style={styles.tag}>
                     <Text style={styles.tagText}>{strengthLabel(hand, state)}</Text>
                   </View>
