@@ -157,9 +157,9 @@ export function chooseTwentyNineAction(
   if (state.stage === 'auction') {
     if (difficulty === 'easy') return legal[randomIndex(legal.length, seed)]!;
     const ceiling = bidCeiling(state, player);
-    const bidMoves = legal.filter((move) => move.type === 'bid');
-    const highestValid = bidMoves.filter((move) => move.type === 'bid' && move.amount <= (ceiling ?? 0));
-    return highestValid.length > 0 ? highestValid[highestValid.length - 1]! : { type: 'pass' };
+    // Bids rise one point at a time: the bot raises only to the next number, or passes.
+    const nextBid = legal.find((move) => move.type === 'bid');
+    return nextBid && nextBid.type === 'bid' && nextBid.amount <= (ceiling ?? 0) ? nextBid : { type: 'pass' };
   }
   if (state.stage === 'choose-trump') return { type: 'choose-trump', suit: chooseTrump(state, player) };
   if (state.stage === 'double') {
