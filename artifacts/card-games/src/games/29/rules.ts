@@ -43,6 +43,8 @@ export type TwentyNineState = {
   teamScores: [number, number];
   dealNumber: number;
   matchWinner: TeamId | null;
+  /** Every bid and pass in the current auction, in order, for the table to show. */
+  bidLog: string[];
   lastMessage: string;
 };
 
@@ -147,6 +149,7 @@ function startAuction(
     teamScores: [...teamScores],
     dealNumber,
     matchWinner: null,
+    bidLog: [],
     lastMessage: `Deal ${dealNumber}. Bidding starts with ${TWENTY_NINE_SEATS[(dealer + 1) % 4]}.`,
   };
 }
@@ -185,8 +188,24 @@ function onlyBidderLeft(passed: readonly boolean[], bidder: number | null): bool
   return bidder !== null && passed.every((didPass, player) => player === bidder || didPass);
 }
 
+/**
+ * Cards a player may play. Follow the led suit if able. If not, and trump is revealed and held,
+ * play trump. Otherwise any card may be played.
+ */
+function playableCards(state: TwentyNineState, player: number, ledSuit: Suit | null): Card[] {
+  const hand = state.hands[player]!;
+  if (ledSuit === null) return [...hand];
+  if (hand.some((card) => card.suit === ledSuit)) return hand.filter((card) => card.suit === ledSuit);
+  if (state.trumpRevealed && state.trump) {
+    const trumps = hand.filter((card) => card.suit === state.trump);
+    if (trumps.length > 0) return trumps;
+  }
+  return [...hand];
+}
+
 function canReveal(state: TwentyNineState, player: number): boolean {
-  if (state.stage !== 'playing' || state.trumpRevealed || state.firstVoidPlayer !== null) return false;
+  // Any player who cannot follow the led suit may reveal trump while it is still hidden.
+  if (state.stage !== 'playing' || state.trumpRevealed) return false;
   const ledSuit = state.trick[0]?.card.suit;
   return ledSuit !== undefined && !state.hands[player]!.some((card) => card.suit === ledSuit);
 }
@@ -237,7 +256,7 @@ export function legalMoves(state: TwentyNineState, player = state.currentPlayer)
     if (player === state.bidder) return [{ type: 'reveal-trump' }];
     moves.push({ type: 'reveal-trump' });
   }
-  const legal = legalPlays(state.hands[player]!, ledSuit);
+  const legal = playableCards(state, player, ledSuit);
   moves.push(...legal.map((card) => ({ type: 'play-card' as const, card })));
   return moves;
 }
@@ -247,15 +266,17 @@ function finishDeal(state: TwentyNineState): TwentyNineState {
   const target = state.highestBid!;
   const made = state.teamCardPoints[biddingTeam] >= target;
   const delta = (made ? 1 : -1) * state.multiplier;
+  // Only the team that set trump is scored: +1 (or +2 doubled, +4 redoubled) when made, and the
+  // same amount taken away when missed. The other team's score does not change.
   const teamScores: [number, number] = [
-    state.teamScores[0] + (biddingTeam === 0 ? delta : -delta),
-    state.teamScores[1] + (biddingTeam === 1 ? delta : -delta),
+    state.teamScores[0] + (biddingTeam === 0 ? delta : 0),
+    state.teamScores[1] + (biddingTeam === 1 ? delta : 0),
   ];
-  const matchWinner =
-    teamScores[0] >= 6 || teamScores[0] <= -6
-      ? 0
-      : teamScores[1] >= 6 || teamScores[1] <= -6
-        ? 1
+  const matchWinner: TeamId | null =
+    teamScores[biddingTeam] >= 6
+      ? biddingTeam
+      : teamScores[biddingTeam] <= -6
+        ? (1 - biddingTeam) as TeamId
         : null;
   return {
     ...state,
@@ -365,11 +386,18 @@ export function twentyNineReducer(
         passed,
         stage: 'choose-trump',
         currentPlayer: state.bidder!,
+        bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[state.currentPlayer]} passes`],
         lastMessage: `${TWENTY_NINE_SEATS[state.bidder!]} wins the ${state.highestBid}-point contract and chooses trump.`,
       };
     }
     const currentPlayer = nextUnpassed(passed, state.currentPlayer);
-    return { ...state, passed, currentPlayer, lastMessage: `${TWENTY_NINE_SEATS[state.currentPlayer]} passes.` };
+    return {
+      ...state,
+      passed,
+      currentPlayer,
+      bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[state.currentPlayer]} passes`],
+      lastMessage: `${TWENTY_NINE_SEATS[state.currentPlayer]} passes.`,
+    };
   }
 
   if (
@@ -389,6 +417,7 @@ export function twentyNineReducer(
         bidder,
         stage: 'choose-trump',
         currentPlayer: bidder,
+        bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[bidder]} bids ${action.amount}`],
         lastMessage: `${TWENTY_NINE_SEATS[bidder]} holds the ${action.amount}-point contract and chooses trump.`,
       };
     }
@@ -399,6 +428,7 @@ export function twentyNineReducer(
       bidder,
       passed,
       currentPlayer,
+      bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[bidder]} bids ${action.amount}`],
       lastMessage: `${TWENTY_NINE_SEATS[bidder]} bids ${action.amount}.`,
     };
   }

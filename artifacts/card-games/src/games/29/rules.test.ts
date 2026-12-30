@@ -164,3 +164,35 @@ describe('Twenty-Nine rules', () => {
     }
   });
 });
+
+describe('29 follow-suit and revealed trump', () => {
+  function playingState(hand: Card[], trumpRevealed: boolean): TwentyNineState {
+    const base = createTwentyNineGame(5);
+    return {
+      ...base,
+      stage: 'playing',
+      currentPlayer: 0,
+      trump: 'S',
+      trumpRevealed,
+      trick: [{ player: 1, card: { suit: 'D', rank: 9 } }],
+      hands: [hand, [], [], []],
+    };
+  }
+  const playOptions = (state: TwentyNineState) =>
+    legalMoves(state, 0).flatMap((move) => (move.type === 'play-card' ? [`${move.card.suit}${move.card.rank}`] : []));
+
+  it('follows the led suit when it can', () => {
+    const hand: Card[] = [{ suit: 'D', rank: 7 }, { suit: 'S', rank: 8 }, { suit: 'H', rank: 14 }];
+    expect(playOptions(playingState(hand, true))).toEqual(['D7']);
+  });
+
+  it('must play trump when void and trump is revealed', () => {
+    const hand: Card[] = [{ suit: 'S', rank: 8 }, { suit: 'H', rank: 14 }];
+    expect(playOptions(playingState(hand, true))).toEqual(['S8']);
+  });
+
+  it('may play any card when void and trump is hidden', () => {
+    const hand: Card[] = [{ suit: 'S', rank: 8 }, { suit: 'H', rank: 14 }];
+    expect(playOptions(playingState(hand, false)).sort()).toEqual(['H14', 'S8']);
+  });
+});

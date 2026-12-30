@@ -73,16 +73,15 @@ export function createChataiGame(seed = Date.now()): ChataiState {
   };
 }
 
-/** Scores the 3-cell groups formed by a card at (row, col). Returns cells to clear and points. */
+/** Scores the 3-cell lines (across, down or diagonal) that include the card at (row, col). */
 export function scoreGroups(board: readonly (readonly (Card | null)[])[], row: number, col: number): { cells: [number, number][]; points: number; label: string } {
   const windows: [number, number][][] = [];
-  // Horizontal windows of 3 that include (row, col).
-  for (let start = col - 2; start <= col; start += 1) {
-    if (start >= 0 && start + 2 < COLS) windows.push([0, 1, 2].map((k) => [row, start + k] as [number, number]));
-  }
-  // Vertical windows of 3 that include (row, col).
-  for (let start = row - 2; start <= row; start += 1) {
-    if (start >= 0 && start + 2 < ROWS) windows.push([0, 1, 2].map((k) => [start + k, col] as [number, number]));
+  // Lines of three that include (row, col): across, down, and both diagonals.
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]] as const) {
+    for (let start = -2; start <= 0; start += 1) {
+      const cells = [0, 1, 2].map((k) => [row + (start + k) * dr, col + (start + k) * dc] as [number, number]);
+      if (cells.every(([r, c]) => r >= 0 && r < ROWS && c >= 0 && c < COLS)) windows.push(cells);
+    }
   }
   let points = 0;
   let label = '';

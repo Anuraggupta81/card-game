@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
-import { suitSymbol, type Card, type Suit } from '@/src/core/cards';
+import { suitLabel, suitSymbol, type Card, type Suit } from '@/src/core/cards';
 import { AnimatedCardTile } from '@/src/games/AnimatedCardTile';
 import { GameFeedback } from '@/src/games/GameFeedback';
 import { GameTutorial } from '@/src/games/GameTutorial';
@@ -55,39 +55,68 @@ const PLAYER_IMAGES = [
 ];
 
 /**
- * Match tally: six red and six black cards. A positive score shows that many red cards face up
- * (values 1 upward), with the black cards face down; a negative score does the reverse. Six of
- * one colour, or a score of ±6, ends the match.
+ * The trump card, shown between the two score cards. Face down until trump is revealed, then
+ * it shows the trump suit. Nothing is shown until a trump has been set.
  */
-function MatchTally({ score }: { score: number }) {
+function TrumpCard({ suit, revealed }: { suit: Suit | null; revealed: boolean }) {
   const colors = useColors();
-  const redUp = Math.max(0, Math.min(6, score));
-  const blackUp = Math.max(0, Math.min(6, -score));
-  const row = (colour: 'red' | 'black', up: number) => (
-    <View style={styles.tallyRow} accessibilityLabel={`${colour} cards: ${up} face up`}>
-      {Array.from({ length: 6 }, (_, index) => {
-        const exposed = index < up;
-        const faceStyle = colour === 'red' ? styles.tallyRedFace : styles.tallyBlackFace;
-        const downStyle = { backgroundColor: colour === 'red' ? colors.cardBackRed : colors.cardBackNavy, borderColor: colors.cream };
-        return (
-          <View
-            key={index}
-            testID={`tally-${colour}-${index}-${exposed ? 'up' : 'down'}`}
-            style={[styles.tallyCard, exposed ? faceStyle : downStyle]}
-          >
-            {exposed ? <Text style={[styles.tallyValue, { color: colour === 'red' ? '#D32F2F' : '#FFFFFF' }]}>{index + 1}</Text> : null}
-          </View>
-        );
-      })}
-    </View>
-  );
+  if (suit === null) return null;
+  const red = suit === 'H' || suit === 'D';
   return (
-    <View style={styles.tally}>
-      {row('red', redUp)}
-      {row('black', blackUp)}
+    <View style={styles.trumpCardWrap}>
+      <Text style={[styles.trumpCardLabel, { color: colors.mutedForeground }]}>Trump</Text>
+      {revealed ? (
+        <View testID="29-trump-card" style={styles.trumpCardFace}>
+          <Text style={[styles.trumpCardSuit, { color: red ? '#D32F2F' : '#1A1A1A' }]}>{suitSymbol(suit)}</Text>
+        </View>
+      ) : (
+        <View testID="29-trump-card" style={[styles.trumpCardFace, { backgroundColor: colors.cardBackNavy, borderColor: colors.cream }]}>
+          <Text style={[styles.trumpCardSuit, { color: colors.cream }]}>?</Text>
+        </View>
+      )}
     </View>
   );
 }
+
+/**
+ * Scorekeeper 6, following the 29 rules: a Red 6 (hearts) tracks positive points and a Black 6
+ * (spades) tracks negative points. The 6 has six pips; a face-down card covers the top pips and
+ * slides up as points are won, so each point uncovers one pip (up to six).
+ */
+const SCORE_FACE_W = 40;
+const SCORE_FACE_H = 56;
+function ScoreCards({ score, teamLabel }: { score: number; teamLabel: string }) {
+  const colors = useColors();
+  const points = Math.min(6, Math.abs(score));
+  const colour = score < 0 ? '#1A1A1A' : '#D32F2F';
+  const suit = score < 0 ? 'S' : 'H';
+  // The cover hides the top (6 - points) of the six pips; a zero score hides them all.
+  const coverHeight = ((6 - points) / 6) * SCORE_FACE_H;
+  return (
+    <View style={styles.scoreCardsWrap} accessibilityLabel={`${teamLabel} game points ${score}`}>
+      <View style={styles.scoreCardsStack}>
+        <View testID="29-score-face" style={[styles.scoreFace, { borderColor: colour }]}>
+          <Text style={[styles.scoreFaceRank, { color: colour }]}>6</Text>
+          <View style={styles.scorePipGrid}>
+            {Array.from({ length: 6 }, (_, pip) => (
+              <View key={pip} style={[styles.scorePip, { backgroundColor: colour }]} />
+            ))}
+          </View>
+          <Text style={[styles.scoreFaceSuit, { color: colour }]}>{suitSymbol(suit)}</Text>
+        </View>
+        <View
+          testID="29-score-cover"
+          style={[styles.scoreCover, { height: coverHeight, backgroundColor: colors.cardBackNavy, borderColor: colors.cream, display: coverHeight > 0 ? 'flex' : 'none' }]}
+        />
+      </View>
+      <Text style={[styles.scoreCardsText, { color: colors.foreground }]}>{teamLabel} {score > 0 ? `+${score}` : score}</Text>
+    </View>
+  );
+}
+
+/** Pause before a bot acts. Bids and passes get a full second so each one is visible; card play is quicker. */
+const BID_PAUSE_MS = 1000;
+const PLAY_PAUSE_MS = 500;
 
 export default function TwentyNineTable() {
   const colors = useColors();
@@ -150,15 +179,25 @@ export default function TwentyNineTable() {
     return () => clearTimeout(timer);
   }, [resumeLoaded, state]);
 
+  // After each bid or pass, pause so the latest bet is seen before the next player acts.
+  const [bidHold, setBidHold] = useState(false);
+  const bidCount = (state.bidLog ?? []).length;
   useEffect(() => {
-    if (!resumeLoaded || state.currentPlayer === 0) return;
+    if (!resumeLoaded || bidCount === 0) return;
+    setBidHold(true);
+    const timer = setTimeout(() => setBidHold(false), 1000);
+    return () => clearTimeout(timer);
+  }, [resumeLoaded, bidCount]);
+
+  useEffect(() => {
+    if (!resumeLoaded || state.currentPlayer === 0 || bidHold) return;
     if (!['auction', 'choose-trump', 'double', 'redouble', 'playing'].includes(state.stage)) return;
     const timer = setTimeout(() => {
       const action = chooseTwentyNineAction(state);
       if (action) dispatch(action);
-    }, 560);
+    }, state.stage === 'playing' ? PLAY_PAUSE_MS : state.stage === 'auction' ? 0 : BID_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [resumeLoaded, state]);
+  }, [resumeLoaded, state, bidHold]);
 
   const minimumContract = state.highestBid === null ? 16 : state.highestBid + 1;
   // Each new deal starts the contract picker at 16 again; a higher bid lifts it to the minimum.
@@ -245,20 +284,14 @@ export default function TwentyNineTable() {
           <Text style={[styles.dealNumber, { color: colors.mutedForeground }]}>Deal {state.dealNumber}</Text>
         </View>
 
-        <View style={[styles.scoreCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.scoreTeams}>
-            {[0, 1].map((team) => (
-              <View key={team} style={styles.teamScore}>
-                <Text style={[styles.teamLabel, { color: colors.mutedForeground }]}>Team {team + 1}</Text>
-                <Text style={[styles.teamMembers, { color: colors.foreground }]}>{TEAM_NAMES[team]}</Text>
-                <Text style={[styles.scoreValue, { color: team === 0 ? colors.primary : colors.foreground }]}>{state.teamScores[team as 0 | 1]}</Text>
-                <Text style={[styles.teamPoints, { color: colors.mutedForeground }]}>{state.teamCardPoints[team as 0 | 1]} card points</Text>
-              </View>
-            ))}
-          </View>
-          <MatchTally score={state.teamScores[0]} />
-          <Text style={[styles.targetText, { color: colors.mutedForeground }]}>Match ends at +6 or −6 game points</Text>
+        <View style={styles.cornerRow}>
+          <ScoreCards score={state.teamScores[1]} teamLabel="Their" />
+          <TrumpCard suit={state.trump} revealed={state.trumpRevealed} />
+          <ScoreCards score={state.teamScores[0]} teamLabel="Our" />
         </View>
+        <Text testID="29-contract-line" style={[styles.contractLine, { color: colors.foreground }]}>
+          {state.bidder === null ? 'No bid yet' : state.trump === null ? `Highest bid: ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}` : `Trump set by ${TWENTY_NINE_SEATS[state.bidder]} - ${state.highestBid}`}
+        </Text>
 
         <View style={styles.seatTop}>{playerPanel(2)}</View>
         <View style={styles.tableRow}>
@@ -277,7 +310,30 @@ export default function TwentyNineTable() {
                         ? 'Match complete'
                         : 'Contract'}
             </Text>
-            <Text style={[styles.centerSub, { color: colors.mutedForeground }]}>{state.lastMessage}</Text>
+            {state.stage === 'auction' && (
+              <View testID="29-bid-log" style={styles.bidLog}>
+                <Text style={[styles.bidLogTitle, { color: colors.foreground }]}>Bidding from 16</Text>
+                {(state.bidLog ?? []).length === 0 ? (
+                  <Text style={[styles.bidLogLine, { color: colors.mutedForeground }]}>No bids yet</Text>
+                ) : (
+                  (state.bidLog ?? []).map((entry, index) => (
+                    <Text key={index} style={[styles.bidLogLine, { color: colors.foreground }]}>{entry}</Text>
+                  ))
+                )}
+              </View>
+            )}
+            <Text testID="29-last-action" accessibilityLiveRegion="polite" style={[styles.centerSub, styles.lastAction, { color: state.stage === 'auction' || state.stage === 'choose-trump' ? colors.gold : colors.mutedForeground }]}>{state.lastMessage}</Text>
+            {(state.stage === 'deal-complete' || state.stage === 'match-complete') && (
+              <Text testID="29-deal-points" style={[styles.centerSub, styles.lastAction, { color: colors.gold }]}>
+                {(() => {
+                  const bidTeam = state.bidder === null ? 0 : state.bidder % 2;
+                  const made = state.teamCardPoints[bidTeam] >= (state.highestBid ?? 0);
+                  const winner = made ? bidTeam : 1 - bidTeam;
+                  const points = state.multiplier;
+                  return `Team 1: ${state.teamCardPoints[0]} card points · Team 2: ${state.teamCardPoints[1]} card points. Contract ${made ? 'made' : 'missed'}: Team ${winner + 1} scores ${points} game point${points > 1 ? 's' : ''}.`;
+                })()}
+              </Text>
+            )}
             <View style={styles.trickArea}>
               {state.trick.length === 0 ? (
                 <Text style={[styles.emptyTrick, { color: colors.mutedForeground }]}>Trick cards appear here</Text>
@@ -306,11 +362,27 @@ export default function TwentyNineTable() {
         </View>
         <View style={styles.seatBottom}>{playerPanel(0)}</View>
 
-        {state.stage === 'auction' && humanTurn && (
+        {(state.stage === 'auction' || state.stage === 'choose-trump') && (
+          <View style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Your cards</Text>
+            <View style={styles.handRow}>
+              {sortHand(state.hands[0]!, twentyNineRank(state.trump)).map((card, index) => (
+                <AnimatedCardTile
+                  key={`${card.suit}${card.rank}`}
+                  card={card}
+                  delay={index * 20}
+                  testID={`29-bid-hand-${card.suit}-${card.rank}`}
+                />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {state.stage === 'auction' && humanTurn && !bidHold && (
           <View style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Choose your contract</Text>
             <Text style={[styles.instruction, { color: colors.mutedForeground }]}>
-              {state.highestBid === null ? 'Call from 16 to 28 points, or pass.' : `Current contract ${state.highestBid}. Choose higher or pass.`}
+              {state.highestBid === null || state.bidder === null ? 'Call from 16 to 28 points, or pass.' : `${TWENTY_NINE_SEATS[state.bidder]} has the highest contract at ${state.highestBid}. Choose higher or pass.`}
             </Text>
             <View style={styles.contractSelector}>
               <Pressable
@@ -504,20 +576,20 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.2 },
   title: { fontFamily: 'Inter_700Bold', fontSize: 22 },
   dealNumber: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
-  scoreCard: { borderWidth: 1, borderRadius: 17, padding: 12, gap: 8 },
-  scoreTeams: { flexDirection: 'row', gap: 10 },
-  teamScore: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 3 },
-  teamLabel: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.7 },
-  teamMembers: { fontFamily: 'Inter_500Medium', fontSize: 10 },
-  scoreValue: { fontFamily: 'Inter_700Bold', fontSize: 26, lineHeight: 31 },
-  teamPoints: { fontFamily: 'Inter_400Regular', fontSize: 9 },
-  tally: { alignItems: 'center', gap: 4 },
-  tallyRow: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
-  tallyCard: { width: 26, height: 36, borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  tallyRedFace: { backgroundColor: '#FFFFFF', borderColor: '#D32F2F' },
-  tallyBlackFace: { backgroundColor: '#1A1A1A', borderColor: '#FFFFFF' },
-  tallyValue: { fontFamily: 'Inter_700Bold', fontSize: 13 },
-  targetText: { textAlign: 'center', fontFamily: 'Inter_400Regular', fontSize: 9 },
+  scoreCardsWrap: { alignItems: 'center', gap: 2 },
+  scoreCardsStack: { width: 62, height: 70 },
+  scoreFace: { position: 'absolute', left: 0, top: 0, width: 40, height: 56, borderRadius: 6, borderWidth: 1.5, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
+  scorePipGrid: { flexDirection: 'row', flexWrap: 'wrap', width: 24, justifyContent: 'space-between', rowGap: 3 },
+  scorePip: { width: 9, height: 9, borderRadius: 5 },
+  scoreFaceRank: { fontFamily: 'Inter_700Bold', fontSize: 18, lineHeight: 20 },
+  scoreFaceSuit: { fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 16 },
+  scoreCover: { position: 'absolute', left: 0, top: 0, width: 40, borderRadius: 6, borderWidth: 1, overflow: 'hidden' },
+  scoreCardsText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
+  contractLine: { textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 13 },
+  cornerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 },
+  cornerLeft: { gap: 2 },
+  cornerRight: { gap: 2, alignItems: 'flex-end' },
+  cornerText: { fontFamily: 'Inter_700Bold', fontSize: 15 },
   seatTop: { alignItems: 'center' },
   seatBottom: { alignItems: 'center' },
   tableRow: { flexDirection: 'row', alignItems: 'stretch', gap: 5 },
@@ -561,6 +633,15 @@ const styles = StyleSheet.create({
   revealButton: { minHeight: 44, borderRadius: 11, justifyContent: 'center', paddingHorizontal: 11 },
   revealText: { fontFamily: 'Inter_700Bold', fontSize: 10 },
   handRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
+  bidLog: { alignItems: 'center', gap: 2 },
+  bidLogTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },
+  bidLogLine: { fontFamily: 'Inter_400Regular', fontSize: 12 },
+  lastAction: { fontFamily: 'Inter_700Bold', fontSize: 15, textAlign: 'center' },
+  trumpCardWrap: { alignItems: 'center', gap: 3 },
+  trumpCardLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
+  trumpCardFace: { width: 40, height: 56, borderRadius: 7, borderWidth: 1, borderColor: '#D0D0D0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  trumpCardSuit: { fontFamily: 'Inter_700Bold', fontSize: 22 },
+  trumpCardName: { fontFamily: 'Inter_400Regular', fontSize: 9, color: '#555555' },
   resultGrid: { flexDirection: 'row', gap: 8 },
   resultTile: { flex: 1, borderRadius: 12, padding: 10, gap: 5 },
   resultTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },

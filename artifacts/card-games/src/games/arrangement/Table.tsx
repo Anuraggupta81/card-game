@@ -213,6 +213,14 @@ export default function ArrangementTable() {
   const isArranging = state.status === 'arranging';
   const isRevealing = state.status === 'revealing';
   const shownHand = state.revealIndex;
+  // Reveal strongest first, using the player's own ordering of groups. Each round shows the
+  // group in that position for every player, so the first round is the best hand.
+  const revealOrder = state.layouts[0]
+    ? state.layouts[0].hands
+        .map((_, position) => position)
+        .sort((a, b) => compareArrangementHands(state.layouts[0]!.hands[b]!, state.layouts[0]!.hands[a]!, state.categoryOrder, state.teenPattiRules))
+    : [];
+  const roundHand = revealOrder[shownHand] ?? shownHand;
   const scoredCount = spec.handSizes.reduce((sum, size) => sum + size, 0);
   const discardStart = scoredCount;
 
@@ -223,6 +231,12 @@ export default function ArrangementTable() {
     groups.push(humanCards.slice(cursor, cursor + size));
     cursor += size;
   });
+
+  // Show the strongest group at the top and work down, so the first group is always the best one.
+  // Card positions still use each group's original index, so swaps are unaffected.
+  const ordered = groups
+    .map((hand, h) => ({ hand, h }))
+    .sort((a, b) => compareArrangementHands(b.hand, a.hand, state.categoryOrder, state.teenPattiRules));
 
   /** Record the arrangement before a change so Undo can restore it. */
   const remember = () => {
@@ -285,7 +299,7 @@ export default function ArrangementTable() {
       ? `Selected: ${rankLabel(humanCards[selectedCard]!.rank)} of ${suitLabel(humanCards[selectedCard]!.suit)}. Tap another card to swap.`
       : 'Tap a card, then tap another card to swap them';
 
-  const winnersNow = isRevealing ? handWinners(shownHand) : [];
+  const winnersNow = isRevealing ? handWinners(roundHand) : [];
   const canUndo = isArranging && undoCount > 0;
 
   return (
@@ -332,10 +346,10 @@ export default function ArrangementTable() {
         {isArranging ? (
           <>
             <Text style={styles.hint} accessibilityLiveRegion="polite">{statusText}</Text>
-            {groups.map((hand, h) => (
+            {ordered.map(({ hand, h }, position) => (
               <View key={h} style={styles.handRow}>
                 <View style={styles.handInfo}>
-                  <Text style={styles.handTitle}>Hand {h + 1}</Text>
+                  <Text style={styles.handTitle}>Hand {position + 1}</Text>
                   <View style={styles.tag}>
                     <Text style={styles.tagText}>{strengthLabel(hand, state)}</Text>
                   </View>
@@ -385,7 +399,7 @@ export default function ArrangementTable() {
             </View>
             <Text style={styles.handHeader}>Hand {shownHand + 1} of {spec.handSizes.length}</Text>
             {state.layouts.map((layout, seat) => {
-              const hand = layout.hands[shownHand]!;
+              const hand = layout.hands[roundHand]!;
               const isWinner = winnersNow.includes(seat);
               return (
                 <View key={seat} style={[styles.revealRow, isWinner && styles.revealWinner]}>
