@@ -43,6 +43,8 @@ export type TwentyNineState = {
   teamScores: [number, number];
   dealNumber: number;
   matchWinner: TeamId | null;
+  /** Every bid and pass in the current auction, in order, for the table to show. */
+  bidLog: string[];
   lastMessage: string;
 };
 
@@ -147,6 +149,7 @@ function startAuction(
     teamScores: [...teamScores],
     dealNumber,
     matchWinner: null,
+    bidLog: [],
     lastMessage: `Deal ${dealNumber}. Bidding starts with ${TWENTY_NINE_SEATS[(dealer + 1) % 4]}.`,
   };
 }
@@ -383,11 +386,18 @@ export function twentyNineReducer(
         passed,
         stage: 'choose-trump',
         currentPlayer: state.bidder!,
+        bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[state.currentPlayer]} passes`],
         lastMessage: `${TWENTY_NINE_SEATS[state.bidder!]} wins the ${state.highestBid}-point contract and chooses trump.`,
       };
     }
     const currentPlayer = nextUnpassed(passed, state.currentPlayer);
-    return { ...state, passed, currentPlayer, lastMessage: `${TWENTY_NINE_SEATS[state.currentPlayer]} passes.` };
+    return {
+      ...state,
+      passed,
+      currentPlayer,
+      bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[state.currentPlayer]} passes`],
+      lastMessage: `${TWENTY_NINE_SEATS[state.currentPlayer]} passes.`,
+    };
   }
 
   if (
@@ -407,6 +417,7 @@ export function twentyNineReducer(
         bidder,
         stage: 'choose-trump',
         currentPlayer: bidder,
+        bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[bidder]} bids ${action.amount}`],
         lastMessage: `${TWENTY_NINE_SEATS[bidder]} holds the ${action.amount}-point contract and chooses trump.`,
       };
     }
@@ -417,6 +428,7 @@ export function twentyNineReducer(
       bidder,
       passed,
       currentPlayer,
+      bidLog: [...(state.bidLog ?? []), `${TWENTY_NINE_SEATS[bidder]} bids ${action.amount}`],
       lastMessage: `${TWENTY_NINE_SEATS[bidder]} bids ${action.amount}.`,
     };
   }

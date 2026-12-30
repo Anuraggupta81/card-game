@@ -300,6 +300,18 @@ export default function TwentyNineTable() {
                         ? 'Match complete'
                         : 'Contract'}
             </Text>
+            {state.stage === 'auction' && (
+              <View testID="29-bid-log" style={styles.bidLog}>
+                <Text style={[styles.bidLogTitle, { color: colors.foreground }]}>Bidding from 16</Text>
+                {(state.bidLog ?? []).length === 0 ? (
+                  <Text style={[styles.bidLogLine, { color: colors.mutedForeground }]}>No bids yet</Text>
+                ) : (
+                  (state.bidLog ?? []).map((entry, index) => (
+                    <Text key={index} style={[styles.bidLogLine, { color: colors.foreground }]}>{entry}</Text>
+                  ))
+                )}
+              </View>
+            )}
             <Text testID="29-last-action" accessibilityLiveRegion="polite" style={[styles.centerSub, styles.lastAction, { color: state.stage === 'auction' || state.stage === 'choose-trump' ? colors.gold : colors.mutedForeground }]}>{state.lastMessage}</Text>
             {(state.stage === 'deal-complete' || state.stage === 'match-complete') && (
               <Text testID="29-deal-points" style={[styles.centerSub, styles.lastAction, { color: colors.gold }]}>
@@ -611,6 +623,9 @@ const styles = StyleSheet.create({
   revealButton: { minHeight: 44, borderRadius: 11, justifyContent: 'center', paddingHorizontal: 11 },
   revealText: { fontFamily: 'Inter_700Bold', fontSize: 10 },
   handRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
+  bidLog: { alignItems: 'center', gap: 2 },
+  bidLogTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },
+  bidLogLine: { fontFamily: 'Inter_400Regular', fontSize: 12 },
   lastAction: { fontFamily: 'Inter_700Bold', fontSize: 15, textAlign: 'center' },
   trumpCardWrap: { alignItems: 'center', gap: 3 },
   trumpCardLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
