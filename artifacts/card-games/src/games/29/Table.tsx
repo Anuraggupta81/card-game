@@ -179,15 +179,25 @@ export default function TwentyNineTable() {
     return () => clearTimeout(timer);
   }, [resumeLoaded, state]);
 
+  // After each bid or pass, pause so the latest bet is seen before the next player acts.
+  const [bidHold, setBidHold] = useState(false);
+  const bidCount = (state.bidLog ?? []).length;
   useEffect(() => {
-    if (!resumeLoaded || state.currentPlayer === 0) return;
+    if (!resumeLoaded || bidCount === 0) return;
+    setBidHold(true);
+    const timer = setTimeout(() => setBidHold(false), 1000);
+    return () => clearTimeout(timer);
+  }, [resumeLoaded, bidCount]);
+
+  useEffect(() => {
+    if (!resumeLoaded || state.currentPlayer === 0 || bidHold) return;
     if (!['auction', 'choose-trump', 'double', 'redouble', 'playing'].includes(state.stage)) return;
     const timer = setTimeout(() => {
       const action = chooseTwentyNineAction(state);
       if (action) dispatch(action);
-    }, state.stage === 'playing' ? PLAY_PAUSE_MS : BID_PAUSE_MS);
+    }, state.stage === 'playing' ? PLAY_PAUSE_MS : state.stage === 'auction' ? 0 : BID_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [resumeLoaded, state]);
+  }, [resumeLoaded, state, bidHold]);
 
   const minimumContract = state.highestBid === null ? 16 : state.highestBid + 1;
   // Each new deal starts the contract picker at 16 again; a higher bid lifts it to the minimum.
@@ -368,7 +378,7 @@ export default function TwentyNineTable() {
           </View>
         )}
 
-        {state.stage === 'auction' && humanTurn && (
+        {state.stage === 'auction' && humanTurn && !bidHold && (
           <View style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Choose your contract</Text>
             <Text style={[styles.instruction, { color: colors.mutedForeground }]}>
